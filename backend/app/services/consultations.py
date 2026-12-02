@@ -59,6 +59,6 @@ async def get_experts(db: AsyncSession):
     result = await db.execute(
         select(ExpertProfile, User)
         .join(User, ExpertProfile.user_id == User.id)
-        .where(User.status == "active")
+        .where(User.status == "active", User.role == "expert")
     )
     return result.all()

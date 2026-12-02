@@ -63,7 +63,7 @@ class RuleBaselineClassifier:
         version: str = "baseline-v1",
     ) -> None:
         self._catalog = catalog
-        self._index_to_name = {i: name for name, i in catalog.label_map.items()}
+        self._index_to_label = {i: label for label, i in catalog.label_map.items()}
         # Task 5.2 — deterministic saliency (no model required).
         self.explainer: ExplainabilityProvider = RuleBaselineSaliency()
         self.model_info = ModelInfo(
@@ -79,12 +79,13 @@ class RuleBaselineClassifier:
         # Stable pick: same bytes → same disease (testable, demoable).
         digest = hashlib.sha256(image.image_bytes).digest()
         index = digest[0] % self._catalog.class_count
-        name = self._index_to_name[index]
+        label = self._index_to_label[index]
         top = PredictedDisease(
-            disease_name=name,
+            disease_name=self._catalog.disease_names[label],
             confidence=BASELINE_CONFIDENCE,
-            disease_id=self._catalog.disease_ids.get(name),
-            crop_id=self._catalog.disease_crops.get(name),
+            disease_id=self._catalog.disease_ids[label],
+            crop_id=self._catalog.disease_crops[label],
+            class_label=label,
         )
         return ClassifierPrediction(top=top, model=self.model_info)
 
@@ -113,7 +114,7 @@ class LocalTensorFlowClassifier:
         self._model: Any = None  # keras Model, populated lazily by _load()
         self._tensorflow: Any = None  # module reference, set by _load()
         self._explainer: ExplainabilityProvider | None = None  # built lazily
-        self._index_to_name = {i: name for name, i in catalog.label_map.items()}
+        self._index_to_label = {i: label for label, i in catalog.label_map.items()}
         self.model_info = ModelInfo(
             name=name,
             capability="disease",
@@ -180,18 +181,24 @@ class LocalTensorFlowClassifier:
             batch = np.expand_dims(tensor, axis=0)  # (1, H, W, 3)
             logits = self._model(batch, training=False)  # (1, C)
             probs = tf.nn.softmax(logits[0]).numpy()
+            if len(probs) != self._catalog.class_count:
+                raise InferenceError(
+                    "model output class count does not match the active disease catalog "
+                    f"({len(probs)} != {self._catalog.class_count})"
+                )
             order = np.argsort(probs)[::-1][:TOP_K]
             predictions: list[PredictedDisease] = []
             for idx in order:
-                name = self._index_to_name.get(int(idx))
-                if name is None:
+                label = self._index_to_label.get(int(idx))
+                if label is None:
                     continue
                 predictions.append(
                     PredictedDisease(
-                        disease_name=name,
+                        disease_name=self._catalog.disease_names[label],
                         confidence=float(probs[idx]),
-                        disease_id=self._catalog.disease_ids.get(name),
-                        crop_id=self._catalog.disease_crops.get(name),
+                        disease_id=self._catalog.disease_ids[label],
+                        crop_id=self._catalog.disease_crops[label],
+                        class_label=label,
                     )
                 )
             if not predictions:

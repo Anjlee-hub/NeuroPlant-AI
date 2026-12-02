@@ -70,6 +70,7 @@ class ScanResult:
     model_version: str
     inference_time_ms: float
     dataset_version: str
+    class_label: str | None = None
     severity: str | None = None
     stage: str | None = None
     symptoms: list[str] = field(default_factory=list)
@@ -132,6 +133,7 @@ class DetectionService:
             model_version=model.version,
             inference_time_ms=round(elapsed_ms, 1),
             dataset_version=self.catalog.version,
+            class_label=top.class_label,
             rankings=list(prediction.rankings),
         )
         logger.info(

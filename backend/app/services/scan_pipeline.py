@@ -256,7 +256,11 @@ class ScanPipelineService:
 
         # Task 5.2 — Grad-CAM: generate + persist the heatmap, best-effort so
         # an explainability failure never fails the diagnosis itself.
-        heatmap = await self._heatmap(first.image_data, result.disease_name)
+        # The explainer needs the exact model class key; the display name can
+        # collide across crops (e.g. Early Blight).
+        heatmap = await self._heatmap(
+            first.image_data, result.class_label or result.disease_name
+        )
         heatmap_path, grad_cam = self._persist_heatmap(heatmap, prepared.image, result, user_id)
 
         payload = ScanCreate(
@@ -428,6 +432,7 @@ class ScanPipelineService:
         return overlay_key, {
             "provider": (explainer.provider_name if explainer is not None else "unknown"),
             "class_name": result.disease_name,
+            "class_label": result.class_label,
             "time_ms": heatmap.time_ms,
             "heatmap_path": raw_key,
             "overlay_path": overlay_key,

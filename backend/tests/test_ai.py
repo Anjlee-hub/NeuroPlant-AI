@@ -54,21 +54,34 @@ class _Disease:
         self.crop_id = crop_id
 
 
-def test_build_label_map_is_deterministic_and_dedupes():
-    diseases = [_Disease(3, "Blight"), _Disease(7, "Rust"), _Disease(1, "Blight")]
+def test_build_label_map_uses_unique_crop_disease_identity():
+    diseases = [
+        _Disease(3, "Early Blight", crop_id=10),
+        _Disease(7, "Rust", crop_id=10),
+        _Disease(1, "Early Blight", crop_id=20),
+    ]
     catalog = build_label_map(diseases)  # type: ignore[arg-type]
-    assert catalog.version == DATASET_VERSION
-    assert catalog.class_count == 2
-    assert catalog.label_map == {"Blight": 0, "Rust": 1}
-    # Duplicate name: last row's id wins for the reverse lookup.
-    assert catalog.disease_ids["Blight"] == 1
-    assert catalog.disease_ids["Rust"] == 7
+
+    assert catalog.version == DATASET_VERSION == "v2"
+    assert catalog.class_count == 3
+    assert catalog.label_map == {
+        "crop:10:disease:3": 0,
+        "crop:10:disease:7": 1,
+        "crop:20:disease:1": 2,
+    }
+    assert catalog.disease_ids["crop:10:disease:3"] == 3
+    assert catalog.disease_ids["crop:20:disease:1"] == 1
+    assert catalog.disease_crops["crop:10:disease:3"] == 10
+    assert catalog.disease_crops["crop:20:disease:1"] == 20
+    assert catalog.disease_names["crop:10:disease:3"] == "Early Blight"
+    assert catalog.disease_names["crop:20:disease:1"] == "Early Blight"
 
 
 def test_build_label_map_empty():
     catalog = build_label_map([])
     assert catalog.class_count == 0
     assert catalog.label_map == {}
+    assert catalog.disease_names == {}
 
 
 class _FakePreprocessor:

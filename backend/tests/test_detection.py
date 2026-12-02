@@ -71,9 +71,24 @@ def test_rule_baseline_is_deterministic():
 def test_rule_baseline_maps_to_catalog_rows():
     catalog = _catalog()
     top = RuleBaselineClassifier(catalog).predict(_IMAGE).top
-    assert top.disease_name in catalog.label_map
-    assert catalog.disease_ids[top.disease_name] == top.disease_id
-    assert catalog.disease_crops[top.disease_name] == top.crop_id
+    assert top.class_label in catalog.label_map
+    assert catalog.disease_names[top.class_label] == top.disease_name
+    assert catalog.disease_ids[top.class_label] == top.disease_id
+    assert catalog.disease_crops[top.class_label] == top.crop_id
+
+
+def test_duplicate_disease_names_keep_distinct_crop_identity():
+    catalog = build_label_map([
+        _Disease(11, "Early Blight", 101),
+        _Disease(12, "Early Blight", 102),
+    ])
+    assert catalog.class_count == 2
+    assert catalog.label_map == {
+        "crop:101:disease:11": 0,
+        "crop:102:disease:12": 1,
+    }
+    assert catalog.disease_names["crop:101:disease:11"] == "Early Blight"
+    assert catalog.disease_names["crop:102:disease:12"] == "Early Blight"
 
 
 def test_rule_baseline_empty_catalog_raises():
@@ -205,6 +220,7 @@ def test_predict_builds_enriched_scan_result():
     assert result.model_name == "fake-cnn"
     assert result.model_version == "9"
     assert result.dataset_version == DATASET_VERSION
+    assert result.class_label is None  # fake classifier uses the legacy test seam
     assert result.inference_time_ms >= 0.0
     assert result.rankings == []
 

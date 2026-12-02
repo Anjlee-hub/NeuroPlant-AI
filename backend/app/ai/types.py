@@ -44,6 +44,8 @@ class PredictedDisease:
     severity: str | None = None  # low | moderate | severe
     stage: str | None = None
     symptoms: list[str] = field(default_factory=list)
+    # Internal model class identity; distinct from the farmer-facing name.
+    class_label: str | None = None
 
 
 @dataclass(frozen=True)

@@ -14,8 +14,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.catalog import Disease
 
-# Bump when the label space changes (new crops/diseases, re-labeling).
-DATASET_VERSION = "v1"
+# Bump whenever the model's class-index contract changes.
+# v2 uses one class per crop/disease database record, not disease name.
+DATASET_VERSION = "v2"
 
 
 @dataclass(frozen=True)
@@ -23,10 +24,11 @@ class DiseaseCatalog:
     """The label space the disease classifier trains/serves against."""
 
     version: str
-    label_map: dict[str, int]  # disease name → class index
+    label_map: dict[str, int]  # stable crop/disease label → class index
     class_count: int
-    disease_ids: dict[str, int] = field(default_factory=dict)  # name → disease.id
-    disease_crops: dict[str, int] = field(default_factory=dict)  # name → crop.id
+    disease_ids: dict[str, int] = field(default_factory=dict)  # label → disease.id
+    disease_crops: dict[str, int] = field(default_factory=dict)  # label → crop.id
+    disease_names: dict[str, str] = field(default_factory=dict)  # label → display name
 
 
 class DatasetLoader(Protocol):
@@ -34,24 +36,35 @@ class DatasetLoader(Protocol):
 
 
 def build_label_map(diseases: list[Disease]) -> DiseaseCatalog:
-    """Build a deterministic class index over catalog diseases (first-seen order)."""
+    """Build a deterministic class index with one class per crop/disease row.
+
+    Disease names are not globally unique (for example, Early Blight can occur
+    under more than one crop). The composite key therefore uses immutable
+    database identifiers, while ``disease_names`` retains the display label.
+    """
     label_map: dict[str, int] = {}
     disease_ids: dict[str, int] = {}
     disease_crops: dict[str, int] = {}
+    disease_names: dict[str, str] = {}
+
+    # The caller's order is preserved; load_catalog orders rows by Disease.id.
     for disease in diseases:
-        if disease.name not in label_map:
-            # First-seen order keeps indices dense (0..n-1) even with dupes.
-            label_map[disease.name] = len(label_map)
-        disease_ids[disease.name] = disease.id  # last row's id wins for lookup
-        disease_crops[disease.name] = disease.crop_id  # last row's crop wins
+        label = f"crop:{disease.crop_id}:disease:{disease.id}"
+        if label in label_map:
+            continue
+        label_map[label] = len(label_map)
+        disease_ids[label] = disease.id
+        disease_crops[label] = disease.crop_id
+        disease_names[label] = disease.name
+
     return DiseaseCatalog(
         version=DATASET_VERSION,
         label_map=label_map,
         class_count=len(label_map),
         disease_ids=disease_ids,
         disease_crops=disease_crops,
+        disease_names=disease_names,
     )
-
 
 async def load_catalog(db: AsyncSession) -> DiseaseCatalog:
     """Load the disease label space from the seeded catalog."""
