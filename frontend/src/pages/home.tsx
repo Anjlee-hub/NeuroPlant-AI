@@ -116,6 +116,7 @@ function Reveal({
 
 /* Calendar illustration */
 function CalendarVisual() {
+  const { t } = useTranslation();
   const days = [
     ["", "1", "2", "3", "4", "5", "6"],
     ["7", "8", "9", "10", "11", "12", "13"],
@@ -129,10 +130,10 @@ function CalendarVisual() {
         <div className="mb-2 flex items-center justify-between">
           <div>
             <p className="text-[9px] font-medium text-muted-foreground">
-              YOUR FARM PLANNER
+              {t("landing.calendarPlanner")}
             </p>
             <p className="text-sm font-bold text-foreground">
-              Crop calendar
+              {t("landing.calendarLabel")}
             </p>
           </div>
 
@@ -170,6 +171,8 @@ function CalendarVisual() {
 
 /* Multilingual voice illustration */
 function LanguageVisual() {
+  const { t } = useTranslation();
+
   return (
     <div className="relative flex h-[145px] flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-indigo-50 via-violet-50 to-fuchsia-100 p-3 dark:from-indigo-950 dark:via-violet-950 dark:to-fuchsia-950">
       <div className="absolute -right-8 -top-12 size-32 rounded-full bg-violet-300/20 blur-2xl" />
@@ -191,7 +194,7 @@ function LanguageVisual() {
       </div>
 
       <p className="relative mt-2 text-[10px] font-medium text-violet-800 dark:text-violet-200">
-        Your language. Your farming assistant.
+        {t("landing.languageVisual")}
       </p>
     </div>
   );
@@ -298,12 +301,12 @@ export function HomePage() {
               <div className="mt-10 flex flex-wrap gap-x-6 gap-y-3 text-sm text-emerald-50">
                 <span className="flex items-center gap-2">
                   <Check className="size-4 text-lime-400" />
-                  AI-assisted diagnosis
+                  {t("landing.heroPointDiagnosis")}
                 </span>
 
                 <span className="flex items-center gap-2">
                   <Check className="size-4 text-lime-400" />
-                  Crop health insights
+                  {t("landing.heroPointInsights")}
                 </span>
               </div>
             </Reveal>
@@ -314,13 +317,13 @@ export function HomePage() {
             <div className="relative rounded-[2rem] border border-white/30 bg-white/15 p-2 shadow-2xl backdrop-blur-sm">
               <img
                 src="https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?auto=format&fit=crop&w=900&q=90"
-                alt="Close-up of healthy green leaves"
+                alt={t("landing.heroImageAlt")}
                 className="h-[280px] w-full rounded-[1.5rem] object-cover sm:h-[310px]"
               />
 
               <div className="absolute -right-3 top-7 flex items-center gap-2 rounded-xl bg-white px-3 py-2.5 text-xs font-semibold text-green-900 shadow-lg sm:-right-5">
                 <Sprout className="size-4 text-emerald-700" />
-                Plant intelligence
+                {t("landing.plantIntelligence")}
               </div>
 
               <div className="absolute -bottom-4 -left-3 rounded-xl bg-white px-4 py-3 text-green-950 shadow-xl sm:-left-5">
@@ -330,9 +333,9 @@ export function HomePage() {
                   </span>
 
                   <div>
-                    <p className="text-xs font-bold">AI crop analysis</p>
+                    <p className="text-xs font-bold">{t("landing.cropAnalysis")}</p>
                     <p className="text-[10px] text-gray-500">
-                      Image preview ready
+                      {t("landing.imagePreviewReady")}
                     </p>
                   </div>
                 </div>
@@ -347,7 +350,7 @@ export function HomePage() {
         <Reveal>
           <div className="mx-auto max-w-2xl text-center">
             <span className="text-sm font-bold uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-400">
-              NeuroPlant AI features
+              {t("landing.featureSectionLabel")}
             </span>
 
             <h2 className="mt-3 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
@@ -355,8 +358,7 @@ export function HomePage() {
             </h2>
 
             <p className="mt-4 leading-7 text-muted-foreground">
-              Practical digital tools to help you monitor crops, make informed
-              decisions, and manage your farm.
+              {t("landing.featureSectionBody")}
             </p>
           </div>
         </Reveal>
@@ -389,7 +391,7 @@ export function HomePage() {
                     </div>
 
                     <p className="mt-4 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                      Explore feature
+                      {t("landing.exploreFeature")}
                     </p>
                   </CardContent>
                 </Card>
@@ -413,7 +415,7 @@ export function HomePage() {
             <div className="mx-auto max-w-2xl text-center">
               <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white/80 px-4 py-2 text-xs font-bold uppercase tracking-[0.18em] text-emerald-700 shadow-sm dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-400">
                 <Sprout className="size-4" />
-                Simple workflow
+                {t("landing.workflowLabel")}
               </span>
 
               <h2 className="mt-5 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
@@ -421,8 +423,7 @@ export function HomePage() {
               </h2>
 
               <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-muted-foreground sm:text-base">
-                From capturing a crop image to getting useful farming guidance,
-                follow three simple steps.
+                {t("landing.workflowBody")}
               </p>
             </div>
           </Reveal>
@@ -496,7 +497,7 @@ export function HomePage() {
         <Reveal>
           <div className="mx-auto max-w-2xl text-center">
             <span className="text-sm font-bold uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-400">
-              Farmer experiences
+              {t("landing.testimonialsLabel")}
             </span>
 
             <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
@@ -546,13 +547,13 @@ export function HomePage() {
 
               <h2 className="mt-5 text-3xl font-bold tracking-tight sm:text-4xl">
                 {user
-                  ? "Ready to check your crops?"
+                  ? t("landing.ctaReadyTitle")
                   : t("landing.ctaTitle")}
               </h2>
 
               <p className="mt-4 leading-7 text-emerald-50/85">
                 {user
-                  ? "Start a new scan, review crop health, or ask your AI farming assistant for guidance."
+                  ? t("landing.ctaReadyBody")
                   : t("landing.ctaBody")}
               </p>
 
@@ -563,7 +564,7 @@ export function HomePage() {
                   className="h-11 rounded-xl bg-white px-7 font-semibold text-emerald-900 hover:bg-emerald-50"
                 >
                   <Link to={user ? "/detect" : "/register"}>
-                    {user ? "Start a crop scan" : t("nav.register")}
+                    {user ? t("landing.ctaScanNow") : t("nav.register")}
                     <ArrowRight className="ml-2 size-4" />
                   </Link>
                 </Button>
@@ -577,7 +578,7 @@ export function HomePage() {
                   >
                     <Link to="/assistant">
                       <MessageCircle className="mr-2 size-4" />
-                      Ask the assistant
+                      {t("landing.ctaAssistant")}
                     </Link>
                   </Button>
                 )}

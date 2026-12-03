@@ -8,7 +8,9 @@ preprocessing, training-only augmentation, and performance sanity checks.
 import struct
 import zlib
 from io import BytesIO
+from types import SimpleNamespace
 
+import app.ai.opencv_preprocess as preprocess_module
 import numpy as np
 import pytest
 from app.ai.opencv_preprocess import (
@@ -121,6 +123,53 @@ def test_prepare_rejects_large_dimensions():
 def test_prepare_rejects_tiny_images():
     with pytest.raises(ImageValidationError, match="too small"):
         _prep().prepare(_jpeg(width=8, height=8))
+
+
+def test_prepare_rejects_blurry_and_extremely_exposed_images():
+    sharp = np.asarray(Image.effect_noise((400, 300), 100), dtype=np.uint8)
+    blurred = _prep()._cv2.GaussianBlur(sharp, (0, 0), 6)
+    buffer = BytesIO()
+    Image.fromarray(blurred).save(buffer, format="JPEG")
+    blurry = ImageData(image_bytes=buffer.getvalue(), content_type="image/jpeg")
+    with pytest.raises(ImageValidationError, match="too blurry"):
+        _prep().prepare(blurry)
+
+    for level, message in ((0, "too dark"), (255, "too bright")):
+        buffer = BytesIO()
+        Image.new("RGB", (400, 300), (level, level, level)).save(buffer, format="JPEG")
+        exposed = ImageData(image_bytes=buffer.getvalue(), content_type="image/jpeg")
+        with pytest.raises(ImageValidationError, match=message):
+            _prep().prepare(exposed)
+
+
+def test_prepare_uses_configurable_luminance_thresholds():
+    buffer = BytesIO()
+    Image.new("RGB", (400, 300), (100, 100, 100)).save(buffer, format="JPEG")
+    image = ImageData(image_bytes=buffer.getvalue(), content_type="image/jpeg")
+
+    with pytest.raises(ImageValidationError, match="too dark"):
+        _prep(min_mean_luminance=101).prepare(image)
+
+
+def test_default_preprocessor_uses_configured_quality_thresholds(monkeypatch):
+    settings = SimpleNamespace(
+        preprocess_max_bytes=1024,
+        preprocess_max_dimension=8000,
+        preprocess_min_dimension=16,
+        preprocess_target_size=224,
+        preprocess_jpeg_quality=92,
+        preprocess_min_mean_luminance=20,
+        preprocess_max_mean_luminance=240,
+        preprocess_min_sharpness_variance=7,
+    )
+    monkeypatch.setattr(preprocess_module, "get_settings", lambda: settings)
+    monkeypatch.setattr(preprocess_module, "_default_preprocessor", None)
+
+    preprocessor = preprocess_module.get_default_preprocessor()
+
+    assert preprocessor._min_mean_luminance == 20
+    assert preprocessor._max_mean_luminance == 240
+    assert preprocessor._min_sharpness_variance == 7
 
 
 def test_prepare_rejects_decompression_bomb():

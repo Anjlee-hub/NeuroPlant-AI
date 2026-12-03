@@ -1,15 +1,15 @@
 
-from sqlalchemy import select, or_
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.consultation import Consultation
-from app.models.user import User, ExpertProfile
+from app.models.user import ExpertProfile, User
 
 
 async def create_consultation(db: AsyncSession, farmer_id: int, data):
     expert = await db.get(User, data.expert_id)
 
-    if not expert or expert.role != "expert":
+    if not expert or expert.role != "expert" or expert.status != "active":
         return None
 
     consultation = Consultation(

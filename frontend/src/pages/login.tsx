@@ -131,9 +131,9 @@ export function LoginPage() {
 
             <div className="mt-9 space-y-4">
               {[
-                t("auth.loginBenefit1", { defaultValue: "AI-powered crop health insights" }),
-                t("auth.loginBenefit2", { defaultValue: "Track scans and treatment progress" }),
-                t("auth.loginBenefit3", { defaultValue: "Practical guidance for your farm" }),
+                t("auth.loginBenefit1"),
+                t("auth.loginBenefit2"),
+                t("auth.loginBenefit3"),
               ].map((item) => (
                 <div key={item} className="flex items-center gap-3 text-sm text-emerald-50">
                   <CheckCircle2 className="size-5 shrink-0 text-emerald-200" />
@@ -330,7 +330,7 @@ export function LoginPage() {
                     }}
                   >
                     <ArrowLeft className="size-4" />
-                    {t("common.back", { defaultValue: "Change phone number" })}
+                    {t("common.changePhone")}
                   </Button>
                 </form>
               ) : (

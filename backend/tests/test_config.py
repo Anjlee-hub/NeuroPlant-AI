@@ -76,3 +76,16 @@ def test_production_settings_reject_local_redis_with_valid_database_url():
             jwt_refresh_secret="b" * 40,
             allowed_origins="https://app.example",
         )
+
+
+def test_preprocess_quality_thresholds_reject_invalid_luminance_order():
+    with pytest.raises(ValidationError, match="must be less than"):
+        Settings(
+            preprocess_min_mean_luminance=250,
+            preprocess_max_mean_luminance=5,
+        )
+
+
+def test_preprocess_quality_thresholds_reject_out_of_range_luminance():
+    with pytest.raises(ValidationError):
+        Settings(preprocess_max_mean_luminance=256)

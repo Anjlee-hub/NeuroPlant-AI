@@ -103,7 +103,7 @@ async def register_user(
     password: str | None,
     email: str | None = None,
 ) -> User:
-    if role not in UserRole.ALL:
+    if role not in UserRole.ALL or role == UserRole.ADMIN:
         raise AuthError(f"invalid role: {role}")
     existing = await db.scalar(select(User).where(User.phone == phone))
     if existing:

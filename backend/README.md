@@ -83,3 +83,10 @@ uses PostgreSQL + Redis — see `docker/docker-compose.yml` and `docs/06-deploym
 
 All settings via environment / `.env` (see `app/core/config.py`). Copy
 `docker/.env.example` → `.env` for the full production-style surface.
+
+Scan input quality checks use configurable `PREPROCESS_MIN_MEAN_LUMINANCE`,
+`PREPROCESS_MAX_MEAN_LUMINANCE`, and `PREPROCESS_MIN_SHARPNESS_VARIANCE`
+settings. These are grayscale luminance and Laplacian-variance heuristics, not
+diagnostic confidence thresholds. Defaults reject near-black/near-white and
+low-detail images; they have not been calibrated against representative field
+photos and must be validated before production use.

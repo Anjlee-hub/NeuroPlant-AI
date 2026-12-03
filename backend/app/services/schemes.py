@@ -38,6 +38,7 @@ class GovernmentSchemeService:
         user_id: int,
         *,
         state_code: str | None = None,
+        district_code: str | None = None,
         crop_name: str | None = None,
         farmer_category: str | None = None,
         category: str | None = None,
@@ -55,6 +56,12 @@ class GovernmentSchemeService:
                     not state_code
                     or not scheme.state_codes
                     or state_code.upper() in scheme.state_codes
+                )
+                and (
+                    not district_code
+                    or not scheme.district_codes
+                    or district_code.casefold()
+                    in {district.casefold() for district in scheme.district_codes}
                 )
                 and (
                     not crop_name
@@ -124,6 +131,7 @@ class GovernmentSchemeService:
 
         supplied = {
             "state_code": payload.state_code.upper() if payload.state_code else None,
+            "district_code": payload.district_code,
             "crop_name": payload.crop_name,
             "farmer_category": payload.farmer_category,
         }
@@ -132,6 +140,7 @@ class GovernmentSchemeService:
         unknown: list[str] = []
         constraints = (
             ("state_code", scheme.state_codes),
+            ("district_code", scheme.district_codes),
             ("crop_name", scheme.crops),
             ("farmer_category", scheme.farmer_categories),
         )

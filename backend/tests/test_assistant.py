@@ -276,7 +276,12 @@ async def test_recovery_intent_reports_status(client, db):
     assert body["sections"][0]["title"] == "Recovery"
 
 
-async def test_calendar_intent_reads_today_tasks(client):
+async def test_calendar_intent_reads_today_tasks(client, monkeypatch):
+    # Keep this test deterministic: August is inside tomato's Mar–Nov
+    # planting window, so the default schedule starts today.
+    from app.services import calendar as calendar_service
+
+    monkeypatch.setattr(calendar_service, "_now", lambda: datetime(2026, 8, 1))
     await _seed()
     headers = await _register(client, "+919310000013")
 

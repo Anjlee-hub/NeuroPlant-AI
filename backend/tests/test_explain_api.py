@@ -15,6 +15,7 @@ from app.schemas.scan import ScanCreate
 from app.services.scans import ScanService
 from PIL import Image
 from sqlalchemy import select
+from PIL import Image, ImageDraw
 
 
 def _client_id(n: int) -> str:
@@ -22,9 +23,60 @@ def _client_id(n: int) -> str:
 
 
 def _jpeg_bytes() -> bytes:
-    buf = BytesIO()
-    Image.new("RGB", (224, 224), (120, 90, 60)).save(buf, format="JPEG")
-    return buf.getvalue()
+    """Create a deterministic, sharp leaf image for scan API tests."""
+    image = Image.new("RGB", (224, 224), (225, 232, 218))
+    draw = ImageDraw.Draw(image)
+
+    # Draw a clearly defined leaf.
+    leaf_points = [
+        (24, 115),
+        (45, 82),
+        (78, 55),
+        (116, 39),
+        (157, 48),
+        (190, 76),
+        (205, 111),
+        (181, 145),
+        (145, 171),
+        (104, 185),
+        (65, 165),
+        (38, 140),
+    ]
+
+    draw.polygon(leaf_points, fill=(48, 125, 62))
+
+    # Draw the central vein.
+    draw.line(
+        [(25, 115), (65, 108), (105, 101), (145, 91), (190, 76)],
+        fill=(205, 220, 145),
+        width=3,
+    )
+
+    # Draw secondary veins to introduce sharp edges and texture.
+    veins = [
+        ((65, 108), (48, 83)),
+        ((65, 108), (55, 137)),
+        ((105, 101), (88, 70)),
+        ((105, 101), (91, 150)),
+        ((145, 91), (132, 59)),
+        ((145, 91), (135, 132)),
+        ((170, 84), (177, 111)),
+    ]
+
+    for start, end in veins:
+        draw.line([start, end], fill=(175, 205, 120), width=2)
+
+    # Add small details for image texture.
+    for x in range(65, 165, 12):
+        y = 95 + (x % 24)
+        draw.ellipse(
+            (x, y, x + 3, y + 3),
+            fill=(100, 165, 75),
+        )
+
+    buffer = BytesIO()
+    image.save(buffer, format="JPEG", quality=95)
+    return buffer.getvalue()
 
 
 async def _auth_headers(client, phone: str) -> dict:

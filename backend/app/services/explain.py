@@ -54,6 +54,16 @@ _CONFIDENCE_ADVICE: dict[str, str] = {
 
 def _explanation(scan: Scan, heatmap_available: bool) -> str:
     """Compose the deterministic plain-language "why" from stored facts."""
+    metadata = scan.ai_metadata or {}
+    if metadata.get("diagnosis_status") == "needs_review":
+        prediction = metadata.get("model_prediction") or {}
+        predicted_name = prediction.get("disease_name")
+        if predicted_name:
+            return (
+                f"The AI result needs review. Its top model prediction was {predicted_name}; "
+                "confirm the crop and symptoms with an expert before treatment."
+            )
+        return "The AI result needs review. Confirm the crop and image with an expert."
     pct = round(scan.confidence * 100)
     focus = (
         " The heatmap overlay marks the image regions the model focused on."

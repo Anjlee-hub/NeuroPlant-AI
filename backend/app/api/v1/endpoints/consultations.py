@@ -2,13 +2,13 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.session import get_db
 from app.api.v1.deps import get_current_user
+from app.db.session import get_db
 from app.models.user import User
 from app.schemas.consultation import (
     ConsultationCreate,
-    ConsultationUpdate,
     ConsultationResponse,
+    ConsultationUpdate,
 )
 from app.services import consultations
 
@@ -35,6 +35,8 @@ async def list_consultations(
     db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
+    if user.role not in ("farmer", "expert"):
+        raise HTTPException(403, "Consultations are available to farmers and experts")
     return await consultations.get_user_consultations(db, user.id)
 
 

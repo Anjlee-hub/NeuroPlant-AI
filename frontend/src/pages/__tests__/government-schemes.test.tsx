@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -38,6 +38,7 @@ const scheme: GovernmentScheme = {
   description: "Published scheme description.",
   benefits: "Published benefits.",
   state_codes: ["KA"],
+  district_codes: ["Mysuru"],
   crops: ["rice"],
   farmer_categories: ["small"],
   eligibility_requirements: ["Meet the published rules."],
@@ -130,14 +131,22 @@ describe("GovernmentSchemesPage", () => {
     renderPage();
 
     expect(await screen.findByText(scheme.name)).toBeInTheDocument();
-    await user.type(screen.getByLabelText("State code"), "KA");
-    await user.type(screen.getByLabelText("Crop"), "rice");
-    await user.type(screen.getByLabelText("Farmer category"), "small");
-    await user.type(screen.getByLabelText("Scheme category"), "irrigation");
+    fireEvent.change(screen.getByLabelText("State code"), { target: { value: "KA" } });
+    fireEvent.change(screen.getByLabelText("District code or name"), {
+      target: { value: "Mysuru" },
+    });
+    fireEvent.change(screen.getByLabelText("Crop"), { target: { value: "rice" } });
+    fireEvent.change(screen.getByLabelText("Farmer category"), {
+      target: { value: "small" },
+    });
+    fireEvent.change(screen.getByLabelText("Scheme category"), {
+      target: { value: "irrigation" },
+    });
 
     await waitFor(() => {
       expect(apiMock.listGovernmentSchemes).toHaveBeenLastCalledWith({
         state_code: "KA",
+        district_code: "Mysuru",
         crop_name: "rice",
         farmer_category: "small",
         category: "irrigation",
@@ -145,6 +154,7 @@ describe("GovernmentSchemesPage", () => {
         page_size: 20,
       });
     });
+    expect(await screen.findByText(scheme.name)).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Details & check eligibility" }));
     expect(await screen.findByText("Official test source")).toBeInTheDocument();
@@ -162,6 +172,7 @@ describe("GovernmentSchemesPage", () => {
     expect(screen.getByText(/not a legal determination or guarantee/i)).toBeInTheDocument();
     expect(apiMock.checkSchemeEligibility).toHaveBeenLastCalledWith(7, {
       state_code: "KA",
+      district_code: "Mysuru",
       crop_name: "rice",
       farmer_category: "small",
     });

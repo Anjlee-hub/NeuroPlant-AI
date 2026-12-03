@@ -16,7 +16,7 @@ from PIL import Image
 
 def _jpeg_bytes() -> bytes:
     buf = BytesIO()
-    Image.new("RGB", (224, 224), (120, 90, 60)).save(buf, format="JPEG")
+    Image.effect_noise((224, 224), 100).convert("RGB").save(buf, format="JPEG")
     return buf.getvalue()
 
 

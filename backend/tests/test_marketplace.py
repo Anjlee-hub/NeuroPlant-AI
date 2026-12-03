@@ -525,8 +525,13 @@ async def test_seller_can_add_product_before_filling_shop(client):
     assert body["products"][0]["name"] == "Neem Oil"
 
 
-async def test_admin_can_create_listing(client):
-    headers = await _register(client, "919000000027", role="admin")
+async def test_admin_can_create_listing(client, db):
+    headers = await _register(client, "919000000027")
+    user_id = await _user_id(db, "919000000027")
+    user = await db.get(User, user_id)
+    assert user is not None
+    user.role = "admin"
+    await db.commit()
     created = await _make_listing(client, headers)
     assert created["crop_name"] == "Organic Tomato"
 

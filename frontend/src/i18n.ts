@@ -4,9 +4,10 @@ import { initReactI18next } from "react-i18next";
 
 import en from "./locales/en.json";
 import hi from "./locales/hi.json";
+import kn from "./locales/kn.json";
 
-/** Languages shipped in M1. Grows to 12 in M4 (voice + auto-detect). */
-export const SUPPORTED_LANGUAGES = ["en", "hi"] as const;
+/** Languages with shipped translation resources. */
+export const SUPPORTED_LANGUAGES = ["en", "hi", "kn"] as const;
 export type Language = (typeof SUPPORTED_LANGUAGES)[number];
 
 /**
@@ -28,9 +29,10 @@ export interface LanguageMeta {
 export const LANGUAGES: LanguageMeta[] = [
   { code: "en", nativeName: "English", enabled: true },
   { code: "hi", nativeName: "हिन्दी", enabled: true },
+  { code: "kn", nativeName: "ಕನ್ನಡ", enabled: true },
 ];
 
-const LOCALE_PACKS = { en, hi } as const;
+const LOCALE_PACKS = { en, hi, kn } as const;
 
 const resources = Object.fromEntries(
   LANGUAGES.filter((lang) => lang.enabled).map((lang) => [

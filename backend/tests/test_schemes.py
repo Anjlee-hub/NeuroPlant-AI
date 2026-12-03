@@ -51,6 +51,7 @@ async def test_admin_can_add_verified_source_and_farmers_can_filter_and_check(cl
             "description": "A test description from a source record.",
             "benefits": "Published benefits",
             "state_codes": ["KA"],
+            "district_codes": ["Mysuru"],
             "crops": ["rice"],
             "farmer_categories": ["small"],
             "eligibility_requirements": ["Applicant must meet the published rules."],
@@ -73,7 +74,7 @@ async def test_admin_can_add_verified_source_and_farmers_can_filter_and_check(cl
     scheme_id = create.json()["id"]
 
     listing = await client.get(
-        "/api/v1/schemes?state_code=KA&crop_name=rice&farmer_category=small",
+        "/api/v1/schemes?state_code=KA&district_code=Mysuru&crop_name=rice&farmer_category=small",
         headers=headers,
     )
     assert listing.status_code == 200
@@ -86,7 +87,12 @@ async def test_admin_can_add_verified_source_and_farmers_can_filter_and_check(cl
     eligibility = await client.post(
         f"/api/v1/schemes/{scheme_id}/eligibility",
         headers=headers,
-        json={"state_code": "KA", "crop_name": "rice", "farmer_category": "small"},
+        json={
+            "state_code": "KA",
+            "district_code": "Mysuru",
+            "crop_name": "rice",
+            "farmer_category": "small",
+        },
     )
     assert eligibility.status_code == 200
     assert eligibility.json()["outcome"] == "potentially_eligible"

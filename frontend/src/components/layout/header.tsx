@@ -25,6 +25,7 @@ import { LanguageSwitcher } from "@/components/language-switcher";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/stores/auth";
 
 const NAV_ITEMS: Array<{
   to: string;
@@ -41,6 +42,7 @@ const NAV_ITEMS: Array<{
   { to: "/assistant", labelKey: "nav.assistant", icon: MessageCircle },
   { to: "/marketplace", labelKey: "nav.marketplace", icon: Store },
   { to: "/schemes", labelKey: "nav.schemes", icon: Landmark },
+  { to: "/consultations", labelKey: "nav.consultations", icon: Stethoscope },
   { to: "/community", labelKey: "nav.community", icon: Users },
 ];
 
@@ -85,10 +87,17 @@ export function Header({
   onToggleSidebar: () => void;
 }) {
   const { t } = useTranslation();
+  const user = useAuth((state) => state.user);
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const currentPage = [...NAV_ITEMS]
+  const visibleNavItems = NAV_ITEMS.filter(
+    (item) =>
+      item.to !== "/consultations" ||
+      user?.role === "farmer" ||
+      user?.role === "expert",
+  );
+  const currentPage = [...visibleNavItems]
     .sort((a, b) => b.to.length - a.to.length)
     .find((item) =>
       item.end
@@ -153,7 +162,7 @@ export function Header({
           className="flex-1 space-y-1 overflow-y-auto px-3 pb-4"
           aria-label="Main navigation"
         >
-          {NAV_ITEMS.map((item) => (
+          {visibleNavItems.map((item) => (
             <SidebarLink key={item.to} item={item} collapsed={collapsed} />
           ))}
         </nav>
@@ -241,7 +250,7 @@ export function Header({
             </div>
 
             <nav className="flex-1 space-y-1 overflow-y-auto p-3">
-              {NAV_ITEMS.map((item) => (
+              {visibleNavItems.map((item) => (
                 <SidebarLink
                   key={item.to}
                   item={item}

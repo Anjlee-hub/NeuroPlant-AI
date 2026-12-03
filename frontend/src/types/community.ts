@@ -46,10 +46,10 @@ export interface CreateCommentInput {
 export interface Expert {
   user_id: number;
   name: string;
-  email: string;
+  email: string | null;
   avatar_url: string | null;
-  specialization: string;
-  experience_years: number;
+  specialization: string | null;
+  experience_years: number | null;
   certifications: unknown;
   bio: string | null;
   verified: boolean;

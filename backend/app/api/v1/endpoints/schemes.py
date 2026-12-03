@@ -38,6 +38,7 @@ async def list_schemes(
     user: CurrentUser,
     db: Db,
     state_code: Annotated[str | None, Query(min_length=2, max_length=8)] = None,
+    district_code: Annotated[str | None, Query(min_length=1, max_length=80)] = None,
     crop_name: Annotated[str | None, Query(min_length=1, max_length=120)] = None,
     farmer_category: Annotated[str | None, Query(min_length=1, max_length=80)] = None,
     category: Annotated[str | None, Query(min_length=2, max_length=80)] = None,
@@ -47,6 +48,7 @@ async def list_schemes(
     items, total = await GovernmentSchemeService(db).list(
         user.id,
         state_code=state_code,
+        district_code=district_code,
         crop_name=crop_name,
         farmer_category=farmer_category,
         category=category,

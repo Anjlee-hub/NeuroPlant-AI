@@ -27,6 +27,7 @@ import { AssistantPage } from "@/pages/assistant";
 
 import { GovernmentSchemesPage } from "@/pages/government-schemes";
 import { CommunityPage } from "@/pages/community";
+import { ConsultationsPage } from "@/pages/consultations";
 
 import {
   MarketplaceDashboardPage,
@@ -127,6 +128,10 @@ export const router = createBrowserRouter([
           {
             path: "/community",
             element: <CommunityPage />,
+          },
+          {
+            path: "/consultations",
+            element: <ConsultationsPage />,
           },
 
           // Marketplace routes. Existing subsection URLs remain stable inside the hub.

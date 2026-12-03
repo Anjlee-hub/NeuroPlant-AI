@@ -10,6 +10,7 @@ import asyncio
 import base64
 import uuid
 from io import BytesIO
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -24,6 +25,7 @@ from app.services.scan_pipeline import (
     ScanPipelineService,
     ScanTimeoutError,
     StorageFailedError,
+    UnsupportedCropError,
     UnsupportedFormatError,
 )
 from app.services.storage import LocalStorageService
@@ -38,7 +40,7 @@ def _client_id(n: int) -> str:
 
 def _jpeg_bytes(size: int = 224) -> bytes:
     buf = BytesIO()
-    Image.new("RGB", (size, size), (120, 90, 60)).save(buf, format="JPEG")
+    Image.effect_noise((size, size), 100).convert("RGB").save(buf, format="JPEG")
     return buf.getvalue()
 
 
@@ -50,12 +52,12 @@ def _upload(data: bytes, content_type: str = "image/jpeg") -> UploadFile:
     )
 
 
-def _fixed_result() -> ScanResult:
+def _fixed_result(confidence: float = 0.92, crop_id: int = 101) -> ScanResult:
     return ScanResult(
         disease_id=1,
         disease_name="Late Blight",
-        crop_id=101,
-        confidence=0.92,
+        crop_id=crop_id,
+        confidence=confidence,
         provider="baseline",
         model_name="rule-baseline",
         model_version="baseline-v1",
@@ -89,18 +91,28 @@ class _StubDetection:
     """
 
     def __init__(
-        self, *, fail: bool = False, slow: bool = False, heatmap_fail: bool = False
+        self,
+        *,
+        fail: bool = False,
+        slow: bool = False,
+        heatmap_fail: bool = False,
+        confidence: float = 0.92,
+        crop_id: int = 101,
     ) -> None:
         self._fail = fail
         self._slow = slow
+        self._confidence = confidence
+        self._crop_id = crop_id
+        self.predict_calls = 0
         self.explainer = None if heatmap_fail else _StubHeatmap()
 
     async def predict_async(self, _image):  # noqa: ARG002
+        self.predict_calls += 1
         if self._fail:
             raise InferenceError("model unavailable")
         if self._slow:
             await asyncio.sleep(1.0)
-        return _fixed_result()
+        return _fixed_result(self._confidence, self._crop_id)
 
     def generate_heatmap(self, image, class_name):  # noqa: ARG002
         if self.explainer is None:
@@ -213,6 +225,35 @@ async def test_scan_stores_top5_confidence_and_model_metadata(db, tmp_path):
     }
 
 
+async def test_low_confidence_and_crop_mismatch_are_saved_for_review(db, tmp_path):
+    low_confidence_service = _service(
+        db, tmp_path, detection=_StubDetection(confidence=0.59)
+    )
+    low_confidence_scan, _ = await low_confidence_service.process_upload(
+        user_id=1,
+        files=[_upload(_jpeg_bytes())],
+        client_scan_id=_client_id(44),
+    )
+    assert low_confidence_scan.disease_name == "Needs review"
+    assert low_confidence_scan.disease_id is None
+    assert low_confidence_scan.ai_metadata["diagnosis_status"] == "needs_review"
+    assert low_confidence_scan.ai_metadata["model_prediction"]["disease_id"] == 1
+    assert low_confidence_scan.ai_metadata["model_prediction"]["disease_name"] == "Late Blight"
+    assert low_confidence_scan.ai_metadata["expert_confirmation"] is None
+    assert low_confidence_scan.rankings[0]["disease_name"] == "Powdery Mildew"
+
+    mismatch_scan, _ = await _service(
+        db, tmp_path, detection=_StubDetection(crop_id=102)
+    ).process_upload(
+        user_id=1,
+        files=[_upload(_jpeg_bytes())],
+        client_scan_id=_client_id(45),
+        crop_id=101,
+    )
+    assert mismatch_scan.disease_name == "Needs review"
+    assert mismatch_scan.ai_metadata["review_reasons"] == ["crop_identity_mismatch"]
+
+
 async def test_heatmap_failure_degrades_gracefully(db, tmp_path):
     svc = _service(db, tmp_path, detection=_StubDetection(heatmap_fail=True))
     scan, created = await svc.process_upload(
@@ -289,6 +330,40 @@ async def test_corrupted_image_rejected(db, tmp_path):
             files=[_upload(garbage, "image/jpeg")],
             client_scan_id=_client_id(5),
         )
+
+
+async def test_blurry_or_dark_images_are_rejected_before_storage_and_inference(db, tmp_path):
+    buffer = BytesIO()
+    Image.new("RGB", (224, 224), (0, 0, 0)).save(buffer, format="JPEG")
+    detection = _StubDetection()
+    svc = _service(db, tmp_path, detection=detection)
+
+    with pytest.raises(ImageRejectedError, match="too dark"):
+        await svc.process_upload(
+            user_id=1,
+            files=[_upload(buffer.getvalue())],
+            client_scan_id=_client_id(46),
+        )
+
+    assert detection.predict_calls == 0
+    assert list(tmp_path.iterdir()) == []
+
+
+async def test_unsupported_crop_is_rejected_without_storage_or_inference(db, tmp_path):
+    detection = _StubDetection()
+    detection.catalog = SimpleNamespace(disease_crops={"crop:101:disease:1": 101})
+    svc = _service(db, tmp_path, detection=detection)
+
+    with pytest.raises(UnsupportedCropError, match="not supported"):
+        await svc.process_upload(
+            user_id=1,
+            files=[_upload(_jpeg_bytes())],
+            client_scan_id=_client_id(47),
+            crop_id=999,
+        )
+
+    assert detection.predict_calls == 0
+    assert list(tmp_path.iterdir()) == []
 
 
 # ── Downstream failures ──────────────────────────────────────────────────

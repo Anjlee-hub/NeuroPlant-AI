@@ -2,7 +2,8 @@
  * Mirrors the backend auth/user schemas (app/schemas/auth.py, user.py).
  */
 
-export type UserRole = "farmer" | "customer" | "expert" | "seller";
+export type UserRole = "farmer" | "customer" | "expert" | "seller" | "admin";
+export type RegistrableUserRole = Exclude<UserRole, "admin">;
 
 export interface TokenResponse {
   access_token: string;
@@ -34,7 +35,7 @@ export interface MfaCodesResponse {
 
 export interface User {
   id: number;
-  role: UserRole;
+  role: RegistrableUserRole;
   phone: string;
   email: string | null;
   name: string;

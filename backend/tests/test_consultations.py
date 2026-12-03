@@ -107,6 +107,30 @@ async def test_only_farmers_can_create_consultations(client, db):
     assert response.status_code == 403
 
 
+async def test_consultation_list_is_limited_to_farmer_and_expert_roles(client, db):
+    _, customer_headers = await _create_user(
+        db, "customer", "919000001016"
+    )
+    response = await client.get(
+        "/api/v1/consultations/", headers=customer_headers
+    )
+    assert response.status_code == 403
+
+
+async def test_cannot_assign_consultation_to_inactive_expert(client, db):
+    _, farmer_headers = await _create_user(
+        db, "farmer", "919000001017"
+    )
+    expert, _ = await _create_user(
+        db, "expert", "919000001018"
+    )
+    expert.status = "suspended"
+    await db.commit()
+
+    response = await _create_consultation(client, farmer_headers, expert.id)
+    assert response.status_code == 404
+
+
 async def test_assigned_expert_can_update_consultation(client, db):
     farmer, farmer_headers = await _create_user(
         db, "farmer", "919000001007"

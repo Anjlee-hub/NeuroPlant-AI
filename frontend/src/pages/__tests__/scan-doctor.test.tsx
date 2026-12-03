@@ -13,6 +13,7 @@ const authMock = vi.hoisted(() => ({
   user: null as { id: number; name: string } | null,
 }));
 const apiMock = vi.hoisted(() => ({
+  getScan: vi.fn(),
   getScanRecoveryTracker: vi.fn(),
   getScanExplain: vi.fn(),
   getScanRecommendations: vi.fn(),
@@ -154,6 +155,7 @@ describe("ScanDoctorPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     window.print = vi.fn();
+    apiMock.getScan.mockResolvedValue({ id: 7, ai_metadata: null });
     apiMock.getScanRecoveryTracker.mockResolvedValue(tracker);
     apiMock.getScanExplain.mockResolvedValue(explain);
     apiMock.getScanRecommendations.mockResolvedValue(treatment);
@@ -215,5 +217,17 @@ describe("ScanDoctorPage", () => {
 
     expect(await screen.findByText("Couldn't load this scan")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+  });
+
+  it("retries loading the scan after an error", async () => {
+    authMock.user = { id: 1, name: "Tester" };
+    apiMock.getScan
+      .mockRejectedValueOnce(new Error("network down"))
+      .mockResolvedValueOnce({ id: 7, ai_metadata: null });
+    renderPage();
+
+    expect(await screen.findByText("Couldn't load this scan")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByText("Neem oil spray")).toBeInTheDocument();
   });
 });

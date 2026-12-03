@@ -1,5 +1,11 @@
 import "@testing-library/jest-dom/vitest";
 import { vi } from "vitest";
+// jsdom does not implement scrollIntoView — assistant chat auto-scroll uses it.
+Object.defineProperty(Element.prototype, "scrollIntoView", {
+  configurable: true,
+  writable: true,
+  value: vi.fn(),
+});
 
 // jsdom ships no matchMedia — the theme provider and theme toggle rely on it.
 Object.defineProperty(window, "matchMedia", {

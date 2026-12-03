@@ -30,6 +30,7 @@ export function GovernmentSchemesPage() {
   const { t } = useTranslation();
   const { user } = useAuth();
   const [stateCode, setStateCode] = useState("");
+  const [districtCode, setDistrictCode] = useState("");
   const [cropName, setCropName] = useState("");
   const [farmerCategory, setFarmerCategory] = useState("");
   const [category, setCategory] = useState("");
@@ -37,6 +38,7 @@ export function GovernmentSchemesPage() {
   const [page, setPage] = useState(1);
   const [selectedSchemeId, setSelectedSchemeId] = useState<number | null>(null);
   const [eligibilityState, setEligibilityState] = useState("");
+  const [eligibilityDistrict, setEligibilityDistrict] = useState("");
   const [eligibilityCrop, setEligibilityCrop] = useState("");
   const [eligibilityCategory, setEligibilityCategory] = useState("");
 
@@ -44,6 +46,7 @@ export function GovernmentSchemesPage() {
     queryKey: [
       "government-schemes",
       stateCode,
+      districtCode,
       cropName,
       farmerCategory,
       category,
@@ -52,6 +55,7 @@ export function GovernmentSchemesPage() {
     queryFn: () =>
       api.listGovernmentSchemes({
         state_code: stateCode.trim() || undefined,
+        district_code: districtCode.trim() || undefined,
         crop_name: cropName.trim() || undefined,
         farmer_category: farmerCategory.trim() || undefined,
         category: category.trim() || undefined,
@@ -113,6 +117,7 @@ export function GovernmentSchemesPage() {
   function openScheme(scheme: GovernmentScheme) {
     setSelectedSchemeId(scheme.id);
     setEligibilityState(stateCode);
+    setEligibilityDistrict(districtCode);
     setEligibilityCrop(cropName);
     setEligibilityCategory(farmerCategory);
     eligibilityMutation.reset();
@@ -124,6 +129,7 @@ export function GovernmentSchemesPage() {
 
     const payload: EligibilityCheckInput = {};
     if (eligibilityState.trim()) payload.state_code = eligibilityState.trim();
+    if (eligibilityDistrict.trim()) payload.district_code = eligibilityDistrict.trim();
     if (eligibilityCrop.trim()) payload.crop_name = eligibilityCrop.trim();
     if (eligibilityCategory.trim()) {
       payload.farmer_category = eligibilityCategory.trim();
@@ -152,13 +158,20 @@ export function GovernmentSchemesPage() {
         <CardHeader>
           <CardTitle className="text-base">{t("schemes.filtersTitle")}</CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           <FilterField
             id="scheme-state-filter"
             label={t("schemes.state")}
             placeholder={t("schemes.statePlaceholder")}
             value={stateCode}
             onChange={(value) => updateFilter(setStateCode, value)}
+          />
+          <FilterField
+            id="scheme-district-filter"
+            label={t("schemes.district")}
+            placeholder={t("schemes.districtPlaceholder")}
+            value={districtCode}
+            onChange={(value) => updateFilter(setDistrictCode, value)}
           />
           <FilterField
             id="scheme-crop-filter"
@@ -412,6 +425,13 @@ export function GovernmentSchemesPage() {
                       placeholder={t("schemes.statePlaceholder")}
                       value={eligibilityState}
                       onChange={setEligibilityState}
+                    />
+                    <FilterField
+                      id="eligibility-district"
+                      label={t("schemes.district")}
+                      placeholder={t("schemes.districtPlaceholder")}
+                      value={eligibilityDistrict}
+                      onChange={setEligibilityDistrict}
                     />
                     <FilterField
                       id="eligibility-crop"

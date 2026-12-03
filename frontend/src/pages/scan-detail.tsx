@@ -214,6 +214,7 @@ export function ScanDetailPage() {
   const invalidId = !Number.isInteger(id) || id <= 0;
   const isError = invalidId || scanQuery.isError || explainQuery.isError;
   const explain = explainQuery.data;
+  const needsReview = scan?.ai_metadata?.diagnosis_status === "needs_review";
 
   const cropName =
     scan?.crop_id != null
@@ -313,6 +314,18 @@ export function ScanDetailPage() {
                 </div>
               </div>
             </header>
+
+            {needsReview && user.role === "farmer" && (
+              <div
+                className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200"
+                role="alert"
+              >
+                <span>{t("scanDetail.needsReview")}</span>
+                <Button asChild variant="outline">
+                  <Link to="/consultations">{t("nav.consultations")}</Link>
+                </Button>
+              </div>
+            )}
 
             {/* Main content */}
             <div className="grid items-start gap-6 lg:grid-cols-[1.05fr_0.95fr]">
@@ -582,14 +595,18 @@ export function ScanDetailPage() {
             </div>
 
             {/* Treatment recommendations */}
-            <div className="mt-7">
-              <RecommendationsPanel scanId={id} />
-            </div>
+            {!needsReview && (
+              <div className="mt-7">
+                <RecommendationsPanel scanId={id} />
+              </div>
+            )}
 
             {/* Soil recommendations */}
-            <div className="mt-7">
-              <SoilRecommendationsPanel scanId={id} />
-            </div>
+            {!needsReview && (
+              <div className="mt-7">
+                <SoilRecommendationsPanel scanId={id} />
+              </div>
+            )}
 
             <div className="mt-8 flex flex-wrap justify-between gap-3 border-t pt-5 print:hidden">
               <Button variant="outline" asChild>

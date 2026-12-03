@@ -14,6 +14,8 @@ const apiMock = vi.hoisted(() => ({
   listCrops: vi.fn(),
   uploadScan: vi.fn(),
   getScanExplain: vi.fn(),
+  getScanRecommendations: vi.fn(),
+  getScanSoilRecommendations: vi.fn(),
 }));
 
 vi.mock("@/stores/auth", () => ({
@@ -169,10 +171,43 @@ describe("ScanCropPage", () => {
       "href",
       "/scans/11",
     );
-    expect(screen.getByRole("link", { name: "View scan history" })).toHaveAttribute(
-      "href",
-      "/scans",
+    expect(
+      screen.getAllByRole("link", { name: "View scan history" }).every(
+        (link) => link.getAttribute("href") === "/scans",
+      ),
+    ).toBe(true);
+  });
+
+  it("shows needs-review scans without treatment recommendations", async () => {
+    const user = userEvent.setup();
+    renderCrop();
+    apiMock.uploadScan.mockResolvedValue(
+      makeScan({
+        disease_id: null,
+        disease_name: "Needs review",
+        ai_metadata: {
+          diagnosis_status: "needs_review",
+          model_prediction: { disease_name: "Late Blight" },
+          expert_confirmation: null,
+        },
+      }),
     );
+    apiMock.getScanExplain.mockResolvedValue(explain);
+
+    fireEvent.change(screen.getByTestId("scan-upload-input"), {
+      target: {
+        files: [new File(["jpeg-bytes"], "leaf.jpg", { type: "image/jpeg" })],
+      },
+    });
+    await screen.findByRole("option", { name: "Maize" });
+    await user.click(screen.getByRole("button", { name: "Analyze photo" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Do not treat this as a confirmed diagnosis.",
+    );
+    expect(apiMock.getScanRecommendations).not.toHaveBeenCalled();
+    expect(apiMock.getScanSoilRecommendations).not.toHaveBeenCalled();
+    expect(screen.queryByRole("link", { name: "Crop Doctor" })).not.toBeInTheDocument();
   });
 
   it("surfaces a readable error when the upload fails", async () => {

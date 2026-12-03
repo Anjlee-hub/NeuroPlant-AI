@@ -129,16 +129,22 @@ export function ScanDoctorPage() {
   const id = Number(scanId);
   const { user } = useAuth();
 
+  const scanQuery = useQuery({
+    queryKey: ["scan", id],
+    queryFn: () => api.getScan(id),
+    enabled: !!user && Number.isInteger(id) && id > 0,
+  });
+  const needsReview = scanQuery.data?.ai_metadata?.diagnosis_status === "needs_review";
   const trackerQuery = useQuery({
     queryKey: ["scan-recovery", id],
     queryFn: () => api.getScanRecoveryTracker(id),
-    enabled: !!user && Number.isInteger(id) && id > 0,
+    enabled: !!user && !!scanQuery.data && !needsReview,
   });
 
   const explainQuery = useQuery({
     queryKey: ["scan-explain", id],
     queryFn: () => api.getScanExplain(id),
-    enabled: !!user && Number.isInteger(id) && id > 0,
+    enabled: !!user && !!scanQuery.data,
   });
 
   if (!user) {
@@ -162,18 +168,24 @@ export function ScanDoctorPage() {
 
   const isError =
     invalidId ||
-    trackerQuery.isError ||
+    scanQuery.isError ||
+    (!needsReview && trackerQuery.isError) ||
     explainQuery.isError;
 
   const isLoading =
     !invalidId &&
-    (trackerQuery.isPending || explainQuery.isPending);
+    (scanQuery.isPending ||
+      (!!scanQuery.data && !needsReview && trackerQuery.isPending) ||
+      (!!scanQuery.data && explainQuery.isPending));
 
   const tracker = trackerQuery.data;
 
   const retry = () => {
-    void trackerQuery.refetch();
-    void explainQuery.refetch();
+    void scanQuery.refetch();
+    if (scanQuery.data) {
+      void trackerQuery.refetch();
+      void explainQuery.refetch();
+    }
   };
 
   return (
@@ -234,6 +246,19 @@ export function ScanDoctorPage() {
             <Button variant="outline" onClick={retry}>
               {t("common.retry")}
             </Button>
+          </StateCard>
+        ) : needsReview ? (
+          <StateCard
+            className="mt-6"
+            icon={Stethoscope}
+            title={t("scanDetail.needsReview")}
+            body={t("scanCrop.needsReviewBody")}
+          >
+            {user.role === "farmer" && (
+              <Button asChild>
+                <Link to="/consultations">{t("nav.consultations")}</Link>
+              </Button>
+            )}
           </StateCard>
         ) : tracker ? (
           <>

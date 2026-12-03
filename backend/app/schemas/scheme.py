@@ -12,6 +12,7 @@ class GovernmentSchemeCreate(BaseModel):
     description: str = Field(min_length=1, max_length=10000)
     benefits: str | None = Field(default=None, max_length=5000)
     state_codes: list[str] = Field(default_factory=list, max_length=40)
+    district_codes: list[str] = Field(default_factory=list, max_length=200)
     crops: list[str] = Field(default_factory=list, max_length=100)
     farmer_categories: list[str] = Field(default_factory=list, max_length=40)
     eligibility_requirements: list[str] = Field(default_factory=list, max_length=100)
@@ -41,6 +42,7 @@ class GovernmentSchemeOut(BaseModel):
     description: str
     benefits: str | None
     state_codes: list[str]
+    district_codes: list[str]
     crops: list[str]
     farmer_categories: list[str]
     eligibility_requirements: list[str]
@@ -66,6 +68,7 @@ class GovernmentSchemePageOut(BaseModel):
 
 class EligibilityCheckIn(BaseModel):
     state_code: str | None = Field(default=None, min_length=2, max_length=8)
+    district_code: str | None = Field(default=None, min_length=1, max_length=80)
     crop_name: str | None = Field(default=None, min_length=1, max_length=120)
     farmer_category: str | None = Field(default=None, min_length=1, max_length=80)
 

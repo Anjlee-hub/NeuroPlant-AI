@@ -121,7 +121,7 @@ export function RegisterPage() {
                     {t("auth.roles.farmer")}
                   </p>
                   <p className="mt-1 text-xs leading-5 text-emerald-50/75">
-                    AI-assisted crop health support
+                    {t("auth.registerFarmerBenefit")}
                   </p>
                 </div>
               </div>
@@ -135,7 +135,7 @@ export function RegisterPage() {
                     {t("auth.securityTitle")}
                   </p>
                   <p className="mt-1 text-xs leading-5 text-emerald-50/75">
-                    Your account and farming activity in one place
+                    {t("auth.registerAccountBenefit")}
                   </p>
                 </div>
               </div>
@@ -293,7 +293,7 @@ export function RegisterPage() {
                   className="h-11 rounded-xl"
                 />
                 <p className="text-xs text-muted-foreground">
-                  Leave blank if you prefer phone-based login.
+                  {t("auth.passwordPhoneHint")}
                 </p>
               </div>
 

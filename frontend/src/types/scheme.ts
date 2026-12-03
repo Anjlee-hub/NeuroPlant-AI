@@ -5,6 +5,7 @@ export interface GovernmentScheme {
   description: string;
   benefits: string | null;
   state_codes: string[];
+  district_codes: string[];
   crops: string[];
   farmer_categories: string[];
   eligibility_requirements: string[];
@@ -30,6 +31,7 @@ export interface GovernmentSchemePage {
 
 export interface SchemeFilters {
   state_code?: string;
+  district_code?: string;
   crop_name?: string;
   farmer_category?: string;
   category?: string;
@@ -39,6 +41,7 @@ export interface SchemeFilters {
 
 export interface EligibilityCheckInput {
   state_code?: string;
+  district_code?: string;
   crop_name?: string;
   farmer_category?: string;
 }

@@ -98,24 +98,41 @@ function ResultView({
   onNewScan: () => void;
 }) {
   const { t } = useTranslation();
+  const needsReview = scan.ai_metadata?.diagnosis_status === "needs_review";
 
   return (
     <div className="mt-8 space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-green-200 bg-green-50 p-4 text-green-900 dark:border-green-900 dark:bg-green-950/30 dark:text-green-200">
+      <div
+        className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 ${
+          needsReview
+            ? "border-amber-300 bg-amber-50 text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200"
+            : "border-green-200 bg-green-50 text-green-900 dark:border-green-900 dark:bg-green-950/30 dark:text-green-200"
+        }`}
+      >
         <div className="flex items-center gap-3">
           <span className="flex size-10 items-center justify-center rounded-full bg-green-100 dark:bg-green-900">
             <CheckCircle2 className="size-5" />
           </span>
           <div>
-            <p className="font-semibold">{t("scanCrop.savedNote")}</p>
+            <p className="font-semibold">
+              {needsReview ? t("scanCrop.needsReview") : t("scanCrop.savedNote")}
+            </p>
             <p className="text-xs opacity-80">Your scan has been processed.</p>
           </div>
         </div>
-        <Badge variant="outline" className="border-green-300 text-green-800 dark:text-green-200">
-          <ShieldCheck className="mr-1 size-3" />
-          Diagnosis saved
+        <Badge variant="outline">
+          {needsReview ? t("scanCrop.needsReview") : t("scanCrop.diagnosisSaved")}
         </Badge>
       </div>
+
+      {needsReview && (
+        <div
+          className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200"
+          role="alert"
+        >
+          {t("scanCrop.needsReviewBody")}
+        </div>
+      )}
 
       <Card className="overflow-hidden rounded-2xl border-border/70 shadow-sm">
         <div className="h-1.5 bg-gradient-to-r from-green-700 via-green-500 to-lime-400" />
@@ -263,31 +280,37 @@ function ResultView({
         </Card>
       )}
 
-      <section>
-        <SectionHeading
-          eyebrow="Next steps"
-          title="Recommended treatment"
-          description="Review the recommendations associated with this diagnosis."
-        />
-        <RecommendationsPanel scanId={scan.id} />
-      </section>
+      {!needsReview && (
+        <>
+          <section>
+            <SectionHeading
+              eyebrow="Next steps"
+              title="Recommended treatment"
+              description="Review the recommendations associated with this diagnosis."
+            />
+            <RecommendationsPanel scanId={scan.id} />
+          </section>
 
-      <section>
-        <SectionHeading
-          eyebrow="Field guidance"
-          title="Soil recommendations"
-          description="Explore the soil guidance available for this scan."
-        />
-        <SoilRecommendationsPanel scanId={scan.id} />
-      </section>
+          <section>
+            <SectionHeading
+              eyebrow="Field guidance"
+              title="Soil recommendations"
+              description="Explore the soil guidance available for this scan."
+            />
+            <SoilRecommendationsPanel scanId={scan.id} />
+          </section>
+        </>
+      )}
 
       <div className="flex flex-wrap gap-3 border-t border-border pt-5 print:hidden">
-        <Button asChild>
-          <Link to={`/scans/${scan.id}/doctor`}>
-            <Stethoscope className="mr-2 size-4" />
-            {t("doctor.title")}
-          </Link>
-        </Button>
+        {!needsReview && (
+          <Button asChild>
+            <Link to={`/scans/${scan.id}/doctor`}>
+              <Stethoscope className="mr-2 size-4" />
+              {t("doctor.title")}
+            </Link>
+          </Button>
+        )}
         <Button asChild variant="outline">
           <Link to={`/scans/${scan.id}`}>
             {t("scanCrop.viewDetails")}

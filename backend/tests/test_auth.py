@@ -71,6 +71,20 @@ async def test_register_invalid_role_rejected(client):
     assert resp.status_code == 400
 
 
+async def test_register_cannot_self_assign_admin_role(client):
+    response = await client.post(
+        "/api/v1/auth/register",
+        json={
+            "phone": PHONE,
+            "name": "Unprivileged registration",
+            "role": "admin",
+            "password": PASSWORD,
+        },
+    )
+    assert response.status_code == 400
+    assert "invalid role" in response.json()["error"]["message"]
+
+
 # ── Password login ───────────────────────────────────────────────────────
 
 

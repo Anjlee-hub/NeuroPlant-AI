@@ -769,19 +769,21 @@ export function ScanHistoryPage() {
             )}
           </div>
 
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="gap-2 text-muted-foreground"
-            onClick={() => void scansQuery.refetch()}
-            disabled={scansQuery.isFetching}
-          >
-            <RefreshCw
-              className={`size-4 ${scansQuery.isFetching ? "animate-spin" : ""}`}
-            />
-            {t("common.retry")}
-          </Button>
+          {!scansQuery.isError && (
+  <Button
+    type="button"
+    variant="ghost"
+    size="sm"
+    className="gap-2 text-muted-foreground"
+    onClick={() => void scansQuery.refetch()}
+    disabled={scansQuery.isFetching}
+  >
+    <RefreshCw
+      className={`size-4 ${scansQuery.isFetching ? "animate-spin" : ""}`}
+    />
+    {t("common.retry")}
+  </Button>
+)}
         </div>
 
         {/* Results */}

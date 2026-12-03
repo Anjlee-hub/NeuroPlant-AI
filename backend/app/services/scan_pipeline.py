@@ -39,7 +39,12 @@ from app.ai.types import ImageData, InferenceError
 from app.core.logging import get_logger
 from app.models.scan import Scan
 from app.schemas.scan import ScanCreate, ScanSyncItemIn, SyncImageIn
-from app.services.detection import DetectionService, ScanResult, confidence_level
+from app.services.detection import (
+    CONFIDENCE_LEVEL_LOW,
+    DetectionService,
+    ScanResult,
+    confidence_level,
+)
 from app.services.scans import ScanService, _now_naive_utc
 from app.services.storage import StorageService
 
@@ -93,6 +98,13 @@ class DuplicateScanError(ScanPipelineError):
 
     code = "duplicate_client_scan_id"
     status_code = 409
+
+
+class UnsupportedCropError(ScanPipelineError):
+    """The selected crop has no disease classes in the active model catalog."""
+
+    code = "unsupported_crop"
+    status_code = 422
 
 
 @dataclass(frozen=True)
@@ -241,18 +253,48 @@ class ScanPipelineService:
             logger.info("scan_replayed", client_scan_id=client_scan_id, user_id=user_id)
             return existing, False
 
+        catalog = getattr(self.detection, "catalog", None)
+        if crop_id is not None and catalog is not None:
+            supported_crops = set(catalog.disease_crops.values())
+            if crop_id not in supported_crops:
+                raise UnsupportedCropError(
+                    "the selected crop is not supported by the active disease catalog"
+                )
+
         started = time.perf_counter()
+        prep_started = time.perf_counter()
+        prepared_images = []
+        for image in images:
+            try:
+                prepared_images.append(self.preprocessor.prepare(image))
+            except ImageValidationError as exc:
+                raise _map_validation_error(exc) from exc
+        preprocessing_ms = (time.perf_counter() - prep_started) * 1000.0
         stored = [await self._validate_and_store(image, user_id, part_type) for image in images]
 
-        # Preprocessing timing + persisted model-input image (Task 5 Grad-CAM).
+        # The source was fully validated before storage; reuse its prepared
+        # image for explainability instead of decoding it a second time.
         first = stored[0]
-        prep_started = time.perf_counter()
-        prepared = self.preprocessor.prepare(first.image_data)
-        preprocessing_ms = (time.perf_counter() - prep_started) * 1000.0
+        prepared = prepared_images[0]
         processed_key = self._store_processed(prepared.image, user_id)
 
         result = await self._predict(first.image_data)
         total_ms = (time.perf_counter() - started) * 1000.0
+        model_prediction = {
+            "disease_id": result.disease_id,
+            "disease_name": result.disease_name,
+            "crop_id": result.crop_id,
+            "confidence": result.confidence,
+            "class_label": result.class_label,
+        }
+        review_reasons = []
+        if result.confidence < CONFIDENCE_LEVEL_LOW:
+            review_reasons.append("low_model_confidence")
+        if result.disease_id is None or result.crop_id is None:
+            review_reasons.append("unknown_catalog_prediction")
+        if crop_id is not None and result.crop_id != crop_id:
+            review_reasons.append("crop_identity_mismatch")
+        needs_review = bool(review_reasons)
 
         # Task 5.2 — Grad-CAM: generate + persist the heatmap, best-effort so
         # an explainability failure never fails the diagnosis itself.
@@ -270,13 +312,13 @@ class ScanPipelineService:
             media_items=[image.media_item for image in stored],
             processed_image_path=processed_key,
             heatmap_path=heatmap_path,
-            crop_id=crop_id,
+            crop_id=crop_id if crop_id is not None else result.crop_id,
             part_type=part_type,
-            disease_id=result.disease_id,
-            disease_name=result.disease_name,
+            disease_id=None if needs_review else result.disease_id,
+            disease_name="Needs review" if needs_review else result.disease_name,
             confidence=result.confidence,
-            severity=result.severity,
-            stage=result.stage,
+            severity=None if needs_review else result.severity,
+            stage=None if needs_review else result.stage,
             provider=result.provider,
             model_name=result.model_name,
             model_version=result.model_version,
@@ -287,6 +329,10 @@ class ScanPipelineService:
             ai_metadata={
                 "rankings": _rankings(result),
                 "top5": _top5(result),
+                "diagnosis_status": "needs_review" if needs_review else "predicted",
+                "review_reasons": review_reasons,
+                "model_prediction": model_prediction,
+                "expert_confirmation": None,
                 "confidence": {
                     "top": result.confidence,
                     "level": confidence_level(result.confidence),

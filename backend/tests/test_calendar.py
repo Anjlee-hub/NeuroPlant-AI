@@ -10,7 +10,7 @@ farmer's recovery logs.
 """
 
 import uuid
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from app.db.seed import (
     seed_catalog,
@@ -30,8 +30,17 @@ def _uuid(n: int) -> str:
     return str(uuid.UUID(int=n))
 
 
-def _utc_today() -> date:
-    return datetime.now(UTC).date()
+def _freeze_calendar_clock(monkeypatch) -> date:
+    """Use a date inside tomato's Mar–Nov planting window for deterministic tests."""
+    from app.services import calendar as calendar_service
+
+    fixed_today = date(2026, 8, 1)
+    monkeypatch.setattr(
+        calendar_service,
+        "_now",
+        lambda: datetime(2026, 8, 1),
+    )
+    return fixed_today
 
 
 async def _seed():
@@ -158,12 +167,12 @@ async def test_crop_catalog_has_consistent_templates(client):
 # ── Schedule creation ──────────────────────────────────────────────────────
 
 
-async def test_schedule_happy_path(client, db):
+async def test_schedule_happy_path(client, db, monkeypatch):
+    today = _freeze_calendar_clock(monkeypatch)
     await _seed()
     headers = await _register(client, "+919300000002")
     body = await _schedule(client, headers, "tomato")
 
-    today = _utc_today()
     assert body["crop_name"] == "Tomato"
     # August is inside tomato's Mar–Nov window → default planting is today.
     assert body["planting_date"] == today.isoformat()
@@ -253,7 +262,8 @@ async def test_schedule_404_for_crop_without_plan(client):
 # ── Dashboard buckets ──────────────────────────────────────────────────────
 
 
-async def test_dashboard_buckets_and_progress(client):
+async def test_dashboard_buckets_and_progress(client, monkeypatch):
+    _freeze_calendar_clock(monkeypatch)
     await _seed()
     headers = await _register(client, "+919300000006")
     body = await _schedule(client, headers, "tomato")
@@ -451,8 +461,9 @@ async def test_disease_overlay_replaces_generic_reminders(client, db):
     assert any(t["kind"] == "chemical_treatment" for t in body["tasks"])  # high risk
 
 
-async def test_disease_overlay_honors_recovery_history(client, db):
+async def test_disease_overlay_honors_recovery_history(client, db, monkeypatch):
     """The first disease reminder resumes after the latest recovery log."""
+    today = _freeze_calendar_clock(monkeypatch)
     await _seed()
     headers = await _register(client, "+919300000014")
     user_id = await _user_id(db, "+919300000014")
@@ -468,7 +479,6 @@ async def test_disease_overlay_honors_recovery_history(client, db):
 
     # Fresh diagnosis → monitoring starts today.
     body = await _schedule(client, headers, "tomato")
-    today = _utc_today()
     first_monitor = min(
         t["due_at"][:10] for t in body["tasks"] if t["kind"] == "disease_monitoring"
     )
@@ -477,7 +487,14 @@ async def test_disease_overlay_honors_recovery_history(client, db):
     # Log an "improving" treatment today → the next reminder resumes in 7 days.
     resp = await client.post(
         f"/api/v1/scans/{scan_id}/recovery/logs",
-        json={"treatment_applied": "Neem oil spray", "progress": "improving"},
+        json={
+            "treatment_applied": "Neem oil spray",
+            "progress": "improving",
+            # Keep the recovery event on the same simulated date as the
+            # calendar clock; otherwise the service defaults to wall-clock
+            # time and the follow-up can fall beyond the crop harvest window.
+            "applied_at": f"{today.isoformat()}T09:00:00",
+        },
         headers=headers,
     )
     assert resp.status_code == 201, resp.text

@@ -79,6 +79,10 @@ class Settings(BaseSettings):
     preprocess_min_dimension: int = 16
     preprocess_target_size: int = 224
     preprocess_jpeg_quality: int = 92
+    # Image-quality rejection heuristics; calibrate with representative field images.
+    preprocess_min_mean_luminance: float = Field(default=5.0, ge=0, le=255)
+    preprocess_max_mean_luminance: float = Field(default=250.0, ge=0, le=255)
+    preprocess_min_sharpness_variance: float = Field(default=3.0, ge=0)
 
     # ── Storage (S3 / R2 / MinIO) ───────────────────────────────────────
     storage_provider: str = "local"  # local | s3
@@ -117,6 +121,14 @@ class Settings(BaseSettings):
         if not origins:
             raise ValueError("at least one allowed origin is required")
         return ",".join(origins)
+
+    @model_validator(mode="after")
+    def _validate_preprocess_quality_thresholds(self) -> "Settings":
+        if self.preprocess_min_mean_luminance >= self.preprocess_max_mean_luminance:
+            raise ValueError(
+                "PREPROCESS_MIN_MEAN_LUMINANCE must be less than PREPROCESS_MAX_MEAN_LUMINANCE"
+            )
+        return self
 
     @model_validator(mode="after")
     def _validate_environment_configuration(self) -> "Settings":

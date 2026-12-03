@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import i18n from "@/i18n";
 import { LanguageSwitcher } from "@/components/language-switcher";
@@ -11,10 +11,16 @@ describe("LanguageSwitcher", () => {
     localStorage.clear();
   });
 
+  afterEach(async () => {
+    await i18n.changeLanguage("en");
+    localStorage.clear();
+  });
+
   it("renders every supported language as a selectable button", () => {
     render(<LanguageSwitcher />);
     expect(screen.getByRole("button", { name: "English" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "हिन्दी" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "ಕನ್ನಡ" })).toBeInTheDocument();
   });
 
   it("marks the active language and persists the choice to localStorage", async () => {
@@ -42,5 +48,16 @@ describe("LanguageSwitcher", () => {
 
     await user.click(screen.getByRole("button", { name: "हिन्दी" }));
     expect(document.documentElement.lang).toBe("hi");
+  });
+
+  it("switches core navigation to Kannada and retains the selection", async () => {
+    const user = userEvent.setup();
+    render(<LanguageSwitcher />);
+
+    await user.click(screen.getByRole("button", { name: "ಕನ್ನಡ" }));
+
+    expect(await screen.findByRole("group", { name: "ಭಾಷೆ" })).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe("kn");
+    expect(localStorage.getItem("i18nextLng")).toBe("kn");
   });
 });

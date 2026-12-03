@@ -48,6 +48,9 @@ logger = get_logger(__name__)
 
 # Bump when the normalization / layout of the tensor changes.
 PREPROCESS_VERSION = "cv2-v1"
+MIN_SHARPNESS_VARIANCE = 3.0
+MIN_MEAN_LUMINANCE = 5.0
+MAX_MEAN_LUMINANCE = 250.0
 
 # Content types we accept, keyed by MIME → leading magic signatures.
 _MAGIC: dict[str, tuple[bytes, ...]] = {
@@ -77,6 +80,9 @@ class OpenCVPreprocessor:
         min_dimension: int = 16,
         target_size: int = 224,
         jpeg_quality: int = 92,
+        min_mean_luminance: float = MIN_MEAN_LUMINANCE,
+        max_mean_luminance: float = MAX_MEAN_LUMINANCE,
+        min_sharpness_variance: float = MIN_SHARPNESS_VARIANCE,
     ) -> None:
         # cv2 is an M2+ dependency; import lazily so the base install works.
         try:
@@ -92,6 +98,9 @@ class OpenCVPreprocessor:
         self._min_dimension = min_dimension
         self._target_size = target_size
         self._jpeg_quality = jpeg_quality
+        self._min_mean_luminance = min_mean_luminance
+        self._max_mean_luminance = max_mean_luminance
+        self._min_sharpness_variance = min_sharpness_variance
 
     # ── Validation ──────────────────────────────────────────────────────
 
@@ -146,6 +155,7 @@ class OpenCVPreprocessor:
             raise ImageValidationError(
                 f"image too small: {width}x{height} (min side {self._min_dimension})"
             )
+        self._validate_quality(original)
         resized, padded = self._resize_and_pad(original, self._target_size)
         tensor = padded.astype(np.float32) / 255.0
         metadata = {
@@ -170,6 +180,21 @@ class OpenCVPreprocessor:
             original=original,
             metadata=metadata,
         )
+
+    def _validate_quality(self, rgb: np.ndarray) -> None:
+        """Reject uniformly extreme exposure and images with no usable detail."""
+        cv2 = self._cv2
+        gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
+        mean_luminance = float(gray.mean())
+        if mean_luminance <= self._min_mean_luminance:
+            raise ImageValidationError("image is too dark; retake it in brighter, even lighting")
+        if mean_luminance >= self._max_mean_luminance:
+            raise ImageValidationError("image is too bright; reduce glare and retake the photo")
+        sharpness = float(cv2.Laplacian(gray, cv2.CV_64F).var())
+        if sharpness < self._min_sharpness_variance:
+            raise ImageValidationError(
+                "image is too blurry; hold the camera steady and retake the photo"
+            )
 
     def preprocess(self, image: ImageData) -> np.ndarray:
         """Model-ready tensor only (what the classifier consumes)."""
@@ -326,6 +351,9 @@ def get_default_preprocessor() -> OpenCVPreprocessor:
             min_dimension=settings.preprocess_min_dimension,
             target_size=settings.preprocess_target_size,
             jpeg_quality=settings.preprocess_jpeg_quality,
+            min_mean_luminance=settings.preprocess_min_mean_luminance,
+            max_mean_luminance=settings.preprocess_max_mean_luminance,
+            min_sharpness_variance=settings.preprocess_min_sharpness_variance,
         )
     return _default_preprocessor
 

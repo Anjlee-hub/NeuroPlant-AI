@@ -8,6 +8,7 @@ access, soft delete, the enumeration-guard 404s, and authorization errors.
 import uuid
 from datetime import UTC, datetime, timedelta
 
+from app.core.security import create_access_token
 from app.models.user import User
 from app.schemas.scan import ScanCreate
 from app.services.scans import ScanService
@@ -48,6 +49,14 @@ def _payload(user_id: int, client_scan_id: str, **overrides) -> ScanCreate:
 
 
 async def _auth(client, db, phone: str, role: str = "farmer") -> tuple[User, dict]:
+    if role == "admin":
+        user = User(phone=phone, name="Tester", role=role)
+        db.add(user)
+        await db.flush()
+        await db.commit()
+        token, _ = create_access_token(user.id, role)
+        return user, {"Authorization": f"Bearer {token}"}
+
     resp = await client.post(
         "/api/v1/auth/register",
         json={"phone": phone, "name": "Tester", "role": role, "password": "secret123"},
