@@ -11,7 +11,7 @@ clients can group/filter without coupling to domain modules.
 """
 
 from datetime import datetime
-from enum import Enum as PyEnum
+from enum import StrEnum
 
 from sqlalchemy import (
     JSON,
@@ -21,8 +21,6 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
-)
-from sqlalchemy import (
     Enum as SAEnum,
 )
 from sqlalchemy.orm import Mapped, mapped_column

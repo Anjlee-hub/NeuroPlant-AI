@@ -22,7 +22,7 @@ from app.services.notifications import (
     NotificationService,
     NotificationValidationError,
 )
-from sqlalchemy import func, select
+from sqlalchemy import select
 
 # ── Helpers ────────────────────────────────────────────────────────────────
 

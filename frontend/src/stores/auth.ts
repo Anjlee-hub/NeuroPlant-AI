@@ -12,6 +12,9 @@ import type { RegisterInput, User } from "@/types/auth";
 interface AuthState {
   user: User | null;
   loading: boolean;
+  /** True after the stored session has been checked on app boot. */
+  hydrated: boolean;
+  /** Pending MFA challenge handed back by /auth/login. */
   challenge: string | null;
   hydrated: boolean;
 
@@ -32,6 +35,7 @@ async function loadUser(): Promise<User> {
 export const useAuth = create<AuthState>((set, get) => ({
   user: null,
   loading: false,
+  hydrated: false,
   challenge: null,
   hydrated: false,
 
@@ -127,7 +131,7 @@ export const useAuth = create<AuthState>((set, get) => ({
 
   hydrate: async () => {
     if (!getAccessToken()) {
-      set({ user: null, hydrated: true });
+      set({ hydrated: true });
       return;
     }
 

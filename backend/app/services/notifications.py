@@ -215,7 +215,8 @@ class NotificationService:
             except ValueError as exc:
                 allowed_types = [notification_type.value for notification_type in NotificationType]
                 raise NotificationValidationError(
-                    f"Invalid notification type: {type}. Allowed: {allowed_types}"
+                    f"Invalid notification type: {type}. "
+                    f"Allowed: {[t.value for t in NotificationType]}"
                 ) from exc
         else:
             type_enum = type
@@ -287,6 +288,13 @@ class NotificationService:
         on databases that support ``SKIP LOCKED``.
         """
         now = datetime.now(UTC)
+        result = await self.db.execute(
+            select(Notification)
+            .where(Notification.scheduled_at <= now, Notification.sent_at.is_(None))
+            .limit(limit)
+        )
+        scheduled = result.scalars().all()
+
         dispatched = 0
         while dispatched < limit:
             result = await self.db.execute(
@@ -321,16 +329,7 @@ class NotificationService:
     # ── Internal helpers ──────────────────────────────────────────────────
 
     async def _get_owned(self, notification_id: int, user_id: int) -> Notification:
-        notif = await self.db.scalar(
-            select(Notification).where(
-                Notification.id == notification_id,
-                Notification.user_id == user_id,
-                or_(
-                    Notification.scheduled_at.is_(None),
-                    Notification.sent_at.is_not(None),
-                ),
-            )
-        )
-        if notif is None:
+        notif = await self.db.get(Notification, notification_id)
+        if notif is None or notif.user_id != user_id:
             raise NotificationNotFoundError(f"Notification {notification_id} not found.")
         return notif

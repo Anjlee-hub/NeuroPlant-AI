@@ -1,4 +1,5 @@
 ﻿import {
+  Activity,
   CalendarDays,
   CloudUpload,
   History,
@@ -10,6 +11,10 @@
   PanelLeftClose,
   PanelLeftOpen,
   ScanLine,
+  ShieldCheck,
+  ShoppingBag,
+  Sprout,
+  Star,
   Stethoscope,
   Store,
   Users,
@@ -57,25 +62,22 @@ function SidebarLink({
 }) {
   const { t } = useTranslation();
 
-  return (
-    <NavLink
-      to={item.to}
-      end={item.end}
-      onClick={onNavigate}
-      title={collapsed ? t(item.labelKey) : undefined}
-      className={({ isActive }) =>
-        cn(
-          "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200",
-          isActive
-            ? "bg-primary text-primary-foreground shadow-sm"
-            : "text-muted-foreground hover:bg-accent hover:text-foreground",
-          collapsed && "justify-center px-2",
-        )
-      }
-    >
-      <item.icon className="size-5 shrink-0" />
-      {!collapsed && <span>{t(item.labelKey)}</span>}
-    </NavLink>
+const ADMIN_NAV_ITEMS: Array<{
+  to: string;
+  labelKey: string;
+  icon: LucideIcon;
+  end?: boolean;
+}> = [
+  { to: "/admin", labelKey: "Admin Dashboard", icon: ShieldCheck },
+  { to: "/admin/platform", labelKey: "Platform Management", icon: Users },
+];
+
+function navClass({ isActive }: { isActive: boolean }) {
+  return cn(
+    "inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors",
+    isActive
+      ? "bg-accent text-accent-foreground"
+      : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
   );
 }
 
@@ -90,21 +92,12 @@ export function Header({
   const user = useAuth((state) => state.user);
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const isAdmin = useAuth((state) => state.user?.role === "admin");
 
-  const visibleNavItems = NAV_ITEMS.filter(
-    (item) =>
-      item.to !== "/consultations" ||
-      user?.role === "farmer" ||
-      user?.role === "expert",
-  );
-  const currentPage = [...visibleNavItems]
-    .sort((a, b) => b.to.length - a.to.length)
-    .find((item) =>
-      item.end
-        ? location.pathname === item.to
-        : location.pathname === item.to ||
-          location.pathname.startsWith(`${item.to}/`),
-    );
+  const moreNavItems = isAdmin
+    ? [...MORE_NAV_ITEMS, ...ADMIN_NAV_ITEMS]
+    : MORE_NAV_ITEMS;
 
   return (
     <>
@@ -165,6 +158,91 @@ export function Header({
           {visibleNavItems.map((item) => (
             <SidebarLink key={item.to} item={item} collapsed={collapsed} />
           ))}
+
+          <Link
+            to="/plants/register"
+            className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
+            onClick={() => setMoreOpen(false)}
+          >
+            <Sprout size={18} />
+            Plant Registration
+          </Link>
+
+          <Link
+            to="/plants/monitoring"
+            className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
+            onClick={() => setMoreOpen(false)}
+          >
+            <Activity size={18} />
+            Plant Monitoring
+          </Link>
+
+          {/* More menu */}
+          <div className="relative">
+            <Button
+              variant="ghost"
+              size="sm"
+              className={cn(
+                "gap-2 text-sm font-medium",
+                moreOpen
+                  ? "bg-accent text-accent-foreground"
+                  : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+              )}
+              aria-expanded={moreOpen}
+              aria-haspopup="menu"
+              onClick={() => setMoreOpen((open) => !open)}
+            >
+              {moreOpen ? (
+                <X className="size-4" />
+              ) : (
+                <Menu className="size-4" />
+              )}
+              More
+            </Button>
+
+            {moreOpen && (
+              <>
+                {/* Backdrop */}
+                <button
+                  type="button"
+                  aria-label="Close menu"
+                  className="fixed inset-0 z-40 cursor-default"
+                  onClick={() => setMoreOpen(false)}
+                />
+
+                {/* Dropdown */}
+                <div
+                  className="absolute right-0 top-full z-50 mt-2 w-72 rounded-xl border border-border bg-background p-2 shadow-xl"
+                  role="menu"
+                >
+                  <div className="px-3 py-2">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      More Features
+                    </p>
+                  </div>
+
+                  <div className="grid gap-1">
+                    {moreNavItems.map((item) => (
+                      <NavLink
+                        key={item.to}
+                        to={item.to}
+                        end={item.end}
+                        role="menuitem"
+                        className={cn(
+                          "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
+                          "text-muted-foreground hover:bg-accent hover:text-foreground",
+                        )}
+                        onClick={() => setMoreOpen(false)}
+                      >
+                        <item.icon className="size-4 shrink-0" />
+                        {t(item.labelKey)}
+                      </NavLink>
+                    ))}
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
         </nav>
 
         {!collapsed && (
@@ -233,11 +311,29 @@ export function Header({
                 className="flex items-center gap-2"
                 onClick={() => setMobileOpen(false)}
               >
-                <span className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-                  <Leaf className="size-5" />
-                </span>
-                <span className="font-bold">{t("app.name")}</span>
-              </Link>
+                <item.icon className="size-4" />
+                {t(item.labelKey)}
+              </NavLink>
+            ))}
+
+            <Link
+              to="/plants/register"
+              className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
+              onClick={() => setMobileOpen(false)}
+            >
+              <Sprout size={18} />
+              Plant Registration
+            </Link>
+
+            <Link
+              to="/plants/monitoring"
+              className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
+              onClick={() => setMobileOpen(false)}
+            >
+              <Activity size={18} />
+              Plant Monitoring
+            </Link>
+          </div>
 
               <Button
                 variant="ghost"
@@ -249,9 +345,9 @@ export function Header({
               </Button>
             </div>
 
-            <nav className="flex-1 space-y-1 overflow-y-auto p-3">
-              {visibleNavItems.map((item) => (
-                <SidebarLink
+            <div className="grid gap-1">
+              {moreNavItems.map((item) => (
+                <NavLink
                   key={item.to}
                   item={item}
                   onNavigate={() => setMobileOpen(false)}
