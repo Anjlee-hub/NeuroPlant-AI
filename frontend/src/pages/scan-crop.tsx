@@ -16,7 +16,13 @@ import {
   WandSparkles,
 } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState, type ReactNode, type DragEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type DragEvent,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
@@ -336,14 +342,14 @@ function ResultView({
   );
 }
 
-
 export function ScanCropPage() {
   const { t } = useTranslation();
   const { user } = useAuth();
   const queryClient = useQueryClient();
 
   const uploadInputRef = useRef<HTMLInputElement>(null);
-  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
 
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -354,6 +360,8 @@ export function ScanCropPage() {
   const [explain, setExplain] = useState<ScanExplain | null>(null);
   const [errorMsg, setErrorMsg] = useState("");
   const [dragActive, setDragActive] = useState(false);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [cameraError, setCameraError] = useState("");
 
   const cropsQuery = useQuery({
     queryKey: ["crops"],
@@ -362,12 +370,44 @@ export function ScanCropPage() {
     staleTime: 5 * 60_000,
   });
 
+  // Release the preview URL when it is replaced or the page is closed.
   useEffect(() => {
     return () => {
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+      }
     };
   }, [previewUrl]);
 
+  // Attach the active camera stream to the video element.
+  useEffect(() => {
+    if (!cameraOpen || !videoRef.current || !streamRef.current) {
+      return;
+    }
+
+    const video = videoRef.current;
+    video.srcObject = streamRef.current;
+
+    void video.play().catch(() => {
+      setCameraError(
+        "Could not start the camera preview. Check your browser permissions.",
+      );
+    });
+  }, [cameraOpen]);
+
+  // Stop all camera tracks.
+  const stopCamera = () => {
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+
+    setCameraOpen(false);
+  };
+
+  // Accept an image from upload or camera capture.
   const pickFile = (picked: File | null) => {
     if (!picked) return;
 
@@ -385,6 +425,103 @@ export function ScanCropPage() {
     setExplain(null);
   };
 
+  // Request access to the device camera.
+  const startCamera = async () => {
+    setCameraError("");
+
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setCameraError(
+        "Camera access is unavailable. Open the application using localhost or HTTPS in a supported browser.",
+      );
+      return;
+    }
+
+    // Stop any previously active stream before opening another.
+    stopCamera();
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { ideal: "environment" },
+        },
+        audio: false,
+      });
+
+      streamRef.current = stream;
+      setCameraOpen(true);
+    } catch (error) {
+      const cameraException = error as DOMException;
+
+      if (cameraException.name === "NotAllowedError") {
+        setCameraError(
+          "Camera permission was denied. Allow camera access in your browser settings and try again.",
+        );
+      } else if (cameraException.name === "NotFoundError") {
+        setCameraError("No camera was found on this device.");
+      } else if (cameraException.name === "NotReadableError") {
+        setCameraError(
+          "The camera may already be in use by another application. Close other camera apps and try again.",
+        );
+      } else if (cameraException.name === "OverconstrainedError") {
+        setCameraError(
+          "The requested camera is unavailable. Check your connected camera and try again.",
+        );
+      } else {
+        setCameraError(
+          "Unable to access the camera. Check your device and browser permissions.",
+        );
+      }
+    }
+  };
+
+  // Capture one frame from the live video and convert it to an image file.
+  const capturePhoto = async () => {
+    const video = videoRef.current;
+
+    if (!video || video.videoWidth === 0 || video.videoHeight === 0) {
+      setCameraError("The camera is not ready yet. Please wait and try again.");
+      return;
+    }
+
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+
+    const context = canvas.getContext("2d");
+
+    if (!context) {
+      setCameraError("Unable to capture the camera image.");
+      return;
+    }
+
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+    const blob = await new Promise<Blob | null>((resolve) => {
+      canvas.toBlob(resolve, "image/jpeg", 0.92);
+    });
+
+    if (!blob) {
+      setCameraError("Could not create the captured image. Please try again.");
+      return;
+    }
+
+    const capturedFile = new File(
+      [blob],
+      `plant-capture-${Date.now()}.jpg`,
+      { type: "image/jpeg" },
+    );
+
+    stopCamera();
+    pickFile(capturedFile);
+  };
+
+  // Stop the camera automatically when this page unmounts.
+  useEffect(() => {
+    return () => {
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+    };
+  }, []);
+
   const handleDrop = (event: DragEvent<HTMLDivElement>) => {
     event.preventDefault();
     setDragActive(false);
@@ -392,6 +529,9 @@ export function ScanCropPage() {
   };
 
   const reset = () => {
+    stopCamera();
+    setCameraError("");
+
     setFile(null);
     setPreviewUrl(null);
     setCropId("");
@@ -401,8 +541,9 @@ export function ScanCropPage() {
     setExplain(null);
     setErrorMsg("");
 
-    if (uploadInputRef.current) uploadInputRef.current.value = "";
-    if (cameraInputRef.current) cameraInputRef.current.value = "";
+    if (uploadInputRef.current) {
+      uploadInputRef.current.value = "";
+    }
   };
 
   const submit = async () => {
@@ -454,7 +595,6 @@ export function ScanCropPage() {
   return (
     <div className="min-h-full bg-background">
       <div className="mx-auto max-w-6xl px-4 py-7 sm:px-6 sm:py-10">
-        {/* Page heading */}
         <header className="mb-8">
           <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1.5 text-xs font-semibold text-primary">
             <Sparkles className="size-3.5" />
@@ -542,7 +682,6 @@ export function ScanCropPage() {
           </div>
         ) : (
           <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-            {/* Main scan form */}
             <div className="space-y-6">
               <Card className="overflow-hidden rounded-3xl border-border/70 shadow-sm">
                 <div className="border-b border-border bg-muted/20 px-5 py-5 sm:px-7">
@@ -560,6 +699,38 @@ export function ScanCropPage() {
                 </div>
 
                 <CardContent className="p-5 sm:p-7">
+                  {cameraOpen && (
+                    <div className="mb-5 space-y-3 rounded-2xl border border-primary/30 bg-black p-3">
+                      <video
+                        ref={videoRef}
+                        autoPlay
+                        muted
+                        playsInline
+                        className="max-h-[420px] w-full rounded-xl object-contain"
+                      />
+
+                      <div className="flex flex-wrap justify-center gap-3">
+                        <Button onClick={() => void capturePhoto()}>
+                          <Camera className="mr-2 size-4" />
+                          Capture Photo
+                        </Button>
+
+                        <Button variant="outline" onClick={stopCamera}>
+                          Stop Camera
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+
+                  {cameraError && (
+                    <div
+                      role="alert"
+                      className="mb-4 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
+                    >
+                      {cameraError}
+                    </div>
+                  )}
+
                   <div
                     onDragOver={(event) => {
                       event.preventDefault();
@@ -634,7 +805,7 @@ export function ScanCropPage() {
                           </Button>
                           <Button
                             variant="outline"
-                            onClick={() => cameraInputRef.current?.click()}
+                            onClick={() => void startCamera()}
                           >
                             <Camera className="mr-2 size-4" />
                             {t("scanCrop.cameraPhoto")}
@@ -656,19 +827,6 @@ export function ScanCropPage() {
                     }}
                   />
 
-                  <input
-                    ref={cameraInputRef}
-                    type="file"
-                    accept="image/*"
-                    capture="environment"
-                    className="hidden"
-                    data-testid="scan-camera-input"
-                    onChange={(event) => {
-                      pickFile(event.target.files?.[0] ?? null);
-                      event.target.value = "";
-                    }}
-                  />
-
                   {file && (
                     <div className="mt-4 flex flex-wrap gap-2">
                       <Button
@@ -682,7 +840,7 @@ export function ScanCropPage() {
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => cameraInputRef.current?.click()}
+                        onClick={() => void startCamera()}
                       >
                         <Camera className="mr-2 size-4" />
                         {t("scanCrop.cameraPhoto")}
@@ -696,7 +854,6 @@ export function ScanCropPage() {
                 </CardContent>
               </Card>
 
-              {/* Crop details */}
               <Card className="rounded-3xl border-border/70 shadow-sm">
                 <CardHeader className="pb-3">
                   <CardTitle className="flex items-center gap-2 text-base">
@@ -767,7 +924,6 @@ export function ScanCropPage() {
                 </CardContent>
               </Card>
 
-              {/* Submit */}
               <div className="flex flex-col gap-3 rounded-2xl border border-primary/20 bg-primary/[0.04] p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
                 <div>
                   <p className="font-semibold">Ready to analyze your crop?</p>
@@ -789,7 +945,6 @@ export function ScanCropPage() {
               </div>
             </div>
 
-            {/* Guidance sidebar */}
             <aside className="space-y-5">
               <Card className="overflow-hidden rounded-3xl border-border/70">
                 <div className="bg-gradient-to-br from-green-900 via-green-800 to-emerald-700 p-5 text-white">
