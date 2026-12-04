@@ -42,7 +42,7 @@ export default function CropDoctor() {
   const scan = scanQuery.data;
 
   return (
-    <main className="min-h-screen bg-green-50 px-4 py-8">
+    <div className="min-h-screen bg-green-50 px-4 py-8">
       <div className="mx-auto max-w-4xl">
         <div className="mb-8 flex items-center gap-3">
           <div className="rounded-xl bg-green-700 p-3 text-white">
@@ -109,7 +109,9 @@ export default function CropDoctor() {
                 <div>
                   <p className="text-sm text-gray-500">Confidence</p>
                   <p className="font-semibold text-gray-900">
-                    {(scan.confidence * 100).toFixed(2)}%
+                    {scan.confidence === null
+                      ? "—"
+                      : `${(scan.confidence * 100).toFixed(2)}%`}
                   </p>
                 </div>
 
@@ -167,6 +169,6 @@ export default function CropDoctor() {
           </section>
         )}
       </div>
-    </main>
+    </div>
   );
 }

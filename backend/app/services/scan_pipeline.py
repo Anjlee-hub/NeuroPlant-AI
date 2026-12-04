@@ -22,6 +22,7 @@ import time
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Protocol
 
 import numpy as np
 from fastapi import UploadFile
@@ -41,7 +42,6 @@ from app.models.scan import Scan
 from app.schemas.scan import ScanCreate, ScanSyncItemIn, SyncImageIn
 from app.services.detection import (
     CONFIDENCE_LEVEL_LOW,
-    DetectionService,
     ScanResult,
     confidence_level,
 )
@@ -115,6 +115,19 @@ class UploadedImage:
     image_data: ImageData  # sanitized (EXIF-stripped) bytes for detection
 
 
+class HeatmapExplainer(Protocol):
+    provider_name: str
+
+
+class ScanDetection(Protocol):
+    @property
+    def explainer(self) -> HeatmapExplainer | None: ...
+
+    async def predict_async(self, image: ImageData) -> ScanResult: ...
+
+    async def generate_heatmap_async(self, image: ImageData, class_name: str) -> HeatmapResult: ...
+
+
 def _rankings(result: ScanResult) -> list[dict]:
     """Serialize alternate candidates into the ``ai_metadata.rankings`` shape."""
     return [
@@ -152,7 +165,7 @@ class ScanPipelineService:
     def __init__(
         self,
         db: AsyncSession,
-        detection: DetectionService,
+        detection: ScanDetection,
         storage: StorageService,
         preprocessor: Preprocessor,
         *,
@@ -300,9 +313,7 @@ class ScanPipelineService:
         # an explainability failure never fails the diagnosis itself.
         # The explainer needs the exact model class key; the display name can
         # collide across crops (e.g. Early Blight).
-        heatmap = await self._heatmap(
-            first.image_data, result.class_label or result.disease_name
-        )
+        heatmap = await self._heatmap(first.image_data, result.class_label or result.disease_name)
         heatmap_path, grad_cam = self._persist_heatmap(heatmap, prepared.image, result, user_id)
 
         payload = ScanCreate(

@@ -20,7 +20,7 @@ export default function OrderHistory() {
   }
 
   return (
-    <main className="container mx-auto max-w-5xl p-4 sm:p-6">
+    <div className="container mx-auto max-w-5xl p-4 sm:p-6">
       <div className="mb-8 flex items-center gap-3">
         <Package className="h-8 w-8 text-green-700" />
         <div>
@@ -34,7 +34,10 @@ export default function OrderHistory() {
           <ShoppingBag className="mx-auto mb-4 h-12 w-12 text-gray-400" />
           <h2 className="text-xl font-semibold">No orders yet</h2>
           <p className="my-3 text-gray-500">Your purchases will appear here.</p>
-          <Link to="/shop" className="inline-block rounded-lg bg-green-700 px-5 py-3 text-white">
+          <Link
+            to="/marketplace/products"
+            className="inline-block rounded-lg bg-green-700 px-5 py-3 text-white"
+          >
             Browse Products
           </Link>
         </div>
@@ -66,6 +69,6 @@ export default function OrderHistory() {
           ))}
         </div>
       )}
-    </main>
+    </div>
   );
 }

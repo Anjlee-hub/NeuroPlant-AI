@@ -170,9 +170,13 @@ function ResultView({
             </ResultRow>
             {explain && (
               <ResultRow label={t("scanCrop.confidence")}>
-                <Badge variant={confidenceVariant(explain.confidence.top)}>
-                  {explain.confidence.level}
-                </Badge>
+                {explain.confidence.top === null ? (
+                  t("scanCrop.notSet")
+                ) : (
+                  <Badge variant={confidenceVariant(explain.confidence.top)}>
+                    {explain.confidence.level}
+                  </Badge>
+                )}
               </ResultRow>
             )}
           </dl>

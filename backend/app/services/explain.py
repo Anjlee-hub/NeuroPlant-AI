@@ -49,6 +49,10 @@ _CONFIDENCE_ADVICE: dict[str, str] = {
         "Retake the photo in even lighting and at close range, or check with a local "
         "agronomist before applying any treatment."
     ),
+    "unavailable": (
+        "A confidence score was not recorded for this scan. Verify the diagnosis with an "
+        "agronomist before choosing treatment."
+    ),
 }
 
 
@@ -64,7 +68,11 @@ def _explanation(scan: Scan, heatmap_available: bool) -> str:
                 "confirm the crop and symptoms with an expert before treatment."
             )
         return "The AI result needs review. Confirm the crop and image with an expert."
-    pct = round(scan.confidence * 100)
+    confidence_summary = (
+        f" with {round(scan.confidence * 100)}% confidence"
+        if scan.confidence is not None
+        else " (confidence estimate unavailable)"
+    )
     focus = (
         " The heatmap overlay marks the image regions the model focused on."
         if heatmap_available
@@ -75,9 +83,7 @@ def _explanation(scan: Scan, heatmap_available: bool) -> str:
         detail = (
             f" The pattern is consistent with {scan.severity} severity at the {scan.stage} stage."
         )
-    return (
-        f"This photo was classified as {scan.disease_name} with {pct}% confidence.{focus}{detail}"
-    )
+    return f"This photo was classified as {scan.disease_name}{confidence_summary}.{focus}{detail}"
 
 
 class ExplainService:
@@ -91,7 +97,7 @@ class ExplainService:
         """Assemble the explain payload from stored scan state (no inference)."""
         metadata = scan.ai_metadata or {}
         top5 = metadata.get("top5") or []
-        level = confidence_level(scan.confidence)
+        level = confidence_level(scan.confidence) if scan.confidence is not None else "unavailable"
         grad_cam = metadata.get("grad_cam") or {}
 
         # The scan's heatmap_path points at the Jet overlay; the raw grayscale

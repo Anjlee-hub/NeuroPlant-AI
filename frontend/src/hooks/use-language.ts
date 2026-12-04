@@ -22,7 +22,7 @@ export function useLanguage() {
   const setLanguage = useCallback(
     (lang: Language) => {
       void i18n.changeLanguage(lang);
-      localStorage.setItem(STORAGE_KEY, lang);
+      window.localStorage.setItem(STORAGE_KEY, lang);
     },
     [],
   );

@@ -1,6 +1,6 @@
 import react from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
-import { defineConfig } from "vitest/config";
+import { configDefaults, defineConfig } from "vitest/config";
 
 /**
  * Vitest config — separate from vite.config.ts so the PWA/Workbox plugin
@@ -16,6 +16,12 @@ export default defineConfig({
   },
   test: {
     environment: "jsdom",
+    exclude: [...configDefaults.exclude, "**/src_backup/**"],
+    environmentOptions: {
+      jsdom: {
+        url: "http://localhost:5173/",
+      },
+    },
     globals: true,
     setupFiles: ["./src/test/setup.ts"],
     css: false,

@@ -19,6 +19,7 @@ vi.mock("@/stores/auth", () => ({
 }));
 
 import { LoginPage } from "@/pages/login";
+import i18n from "@/i18n";
 
 function renderLogin() {
   const router = createMemoryRouter(
@@ -36,11 +37,12 @@ function renderLogin() {
 }
 
 describe("LoginPage", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     authMock.user = null;
     authMock.loading = false;
 
     vi.clearAllMocks();
+    await i18n.changeLanguage("en");
   });
 
   it("renders the password form by default", () => {
@@ -54,6 +56,18 @@ describe("LoginPage", () => {
 
     expect(
       screen.getByRole("button", { name: "Log in" }),
+    ).toBeInTheDocument();
+  });
+
+  it("allows language selection before signing in", async () => {
+    const user = userEvent.setup();
+    renderLogin();
+
+    await user.click(screen.getByRole("button", { name: "ಕನ್ನಡ" }));
+
+    expect(i18n.language).toBe("kn");
+    expect(
+      screen.getByRole("heading", { name: "ಮತ್ತೆ ಸ್ವಾಗತ", level: 1 }),
     ).toBeInTheDocument();
   });
 

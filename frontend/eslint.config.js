@@ -11,7 +11,7 @@ import tseslint from "typescript-eslint";
  * (theme-provider exports useTheme).
  */
 export default tseslint.config(
-  { ignores: ["dist", "node_modules", "dev-dist"] },
+  { ignores: ["dist", "node_modules", "dev-dist", "src_backup/**"] },
   {
     files: ["**/*.{ts,tsx}"],
     extends: [js.configs.recommended, ...tseslint.configs.recommended],

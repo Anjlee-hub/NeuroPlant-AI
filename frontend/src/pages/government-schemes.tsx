@@ -143,7 +143,7 @@ export function GovernmentSchemesPage() {
   const eligibility = eligibilityMutation.data;
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
       <header>
         <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight sm:text-3xl">
           <Landmark className="size-7 text-brand-600 dark:text-brand-400" />
@@ -471,7 +471,7 @@ export function GovernmentSchemesPage() {
           ) : null}
         </section>
       )}
-    </main>
+    </div>
   );
 }
 

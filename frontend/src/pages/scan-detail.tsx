@@ -431,11 +431,15 @@ export function ScanDetailPage() {
                     </DetailRow>
                     <DetailRow label={t("scanDetail.confidenceLevel")}>
                       {explain ? (
-                        <Badge
-                          variant={confidenceVariant(explain.confidence.top)}
-                        >
-                          {t(`scanDetail.levels.${explain.confidence.level}`)}
-                        </Badge>
+                        explain.confidence.top === null ? (
+                          t("scanDetail.notSet")
+                        ) : (
+                          <Badge
+                            variant={confidenceVariant(explain.confidence.top)}
+                          >
+                            {t(`scanDetail.levels.${explain.confidence.level}`)}
+                          </Badge>
+                        )
                       ) : (
                         t("scanDetail.notSet")
                       )}

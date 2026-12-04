@@ -54,11 +54,19 @@ export function ConfidenceBadge({
   hint,
   className,
 }: {
-  value: number;
+  value: number | null;
   /** Tooltip text describing what the badge measures. */
   hint?: string;
   className?: string;
 }) {
+  if (value === null) {
+    return (
+      <Badge variant="outline" title={hint} className={className}>
+        —
+      </Badge>
+    );
+  }
+
   return (
     <Badge variant={confidenceVariant(value)} title={hint} className={className}>
       {formatPercent(value)}

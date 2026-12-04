@@ -78,10 +78,12 @@ def test_rule_baseline_maps_to_catalog_rows():
 
 
 def test_duplicate_disease_names_keep_distinct_crop_identity():
-    catalog = build_label_map([
-        _Disease(11, "Early Blight", 101),
-        _Disease(12, "Early Blight", 102),
-    ])
+    catalog = build_label_map(
+        [
+            _Disease(11, "Early Blight", 101),
+            _Disease(12, "Early Blight", 102),
+        ]
+    )
     assert catalog.class_count == 2
     assert catalog.label_map == {
         "crop:101:disease:11": 0,
@@ -177,7 +179,7 @@ class _FakeExplainer:
 class _FakeClassifier:
     capability = "disease"
     model_info = ModelInfo(name="fake-cnn", capability="disease", provider="local_tf", version="9")
-    explainer = _FakeExplainer()
+    explainer: _FakeExplainer | None = _FakeExplainer()
 
     def __init__(
         self,

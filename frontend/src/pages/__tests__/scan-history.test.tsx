@@ -289,6 +289,8 @@ describe("ScanHistoryPage", () => {
         },
         { timeout: 5000 },
       );
+
+      expect(screen.getAllByText("Page 2 of 4")).toHaveLength(2);
     },
     15000,
   );

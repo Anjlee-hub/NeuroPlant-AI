@@ -12,6 +12,13 @@ from app.models.calendar import (
     CropSchedule,
 )
 from app.models.catalog import Crop, Disease
+from app.models.community import (
+    CommunityBookmark,
+    CommunityComment,
+    CommunityPost,
+    CommunityVote,
+)
+from app.models.consultation import Consultation
 from app.models.conversation import ConversationMessage
 from app.models.harvest import HarvestRecord
 from app.models.marketplace import CropListing, Product
@@ -49,6 +56,11 @@ __all__ = [
     "Crop",
     "Disease",
     "ConversationMessage",
+    "Consultation",
+    "CommunityPost",
+    "CommunityComment",
+    "CommunityVote",
+    "CommunityBookmark",
     "HarvestRecord",
     "GovernmentScheme",
     "SavedGovernmentScheme",
@@ -79,10 +91,3 @@ __all__ = [
     "RefreshToken",
     "OtpCode",
 ]
-from app.models.community import (
-    CommunityPost,
-    CommunityComment,
-    CommunityVote,
-    CommunityBookmark,
-)
-from app.models.consultation import Consultation

@@ -1,4 +1,3 @@
-﻿from app.models.consultation import Consultation
 from app.models.user import ExpertProfile, User
 from app.schemas.consultation import ConsultationCreate, ConsultationUpdate
 from app.services import consultations
@@ -97,15 +96,9 @@ async def test_service_lists_only_consultations_involving_user(db):
 
     consultation = await _make_consultation(db, farmer, expert)
 
-    farmer_records = await consultations.get_user_consultations(
-        db, farmer.id
-    )
-    expert_records = await consultations.get_user_consultations(
-        db, expert.id
-    )
-    outsider_records = await consultations.get_user_consultations(
-        db, outsider.id
-    )
+    farmer_records = await consultations.get_user_consultations(db, farmer.id)
+    expert_records = await consultations.get_user_consultations(db, expert.id)
+    outsider_records = await consultations.get_user_consultations(db, outsider.id)
 
     assert [item.id for item in farmer_records] == [consultation.id]
     assert [item.id for item in expert_records] == [consultation.id]
@@ -113,23 +106,21 @@ async def test_service_lists_only_consultations_involving_user(db):
 
 
 async def test_get_experts_returns_only_active_expert_profiles(db):
-    active_expert = await _make_user(
-        db, "expert", "919000002012", "active"
-    )
-    inactive_expert = await _make_user(
-        db, "expert", "919000002013", "inactive"
-    )
+    active_expert = await _make_user(db, "expert", "919000002012", "active")
+    inactive_expert = await _make_user(db, "expert", "919000002013", "inactive")
 
-    db.add_all([
-        ExpertProfile(
-            user_id=active_expert.id,
-            specialization="Plant pathology",
-        ),
-        ExpertProfile(
-            user_id=inactive_expert.id,
-            specialization="Agronomy",
-        ),
-    ])
+    db.add_all(
+        [
+            ExpertProfile(
+                user_id=active_expert.id,
+                specialization="Plant pathology",
+            ),
+            ExpertProfile(
+                user_id=inactive_expert.id,
+                specialization="Agronomy",
+            ),
+        ]
+    )
     await db.commit()
 
     results = await consultations.get_experts(db)
@@ -138,10 +129,10 @@ async def test_get_experts_returns_only_active_expert_profiles(db):
 
     assert active_expert.id in returned_user_ids
     assert inactive_expert.id not in returned_user_ids
+
+
 async def test_get_experts_excludes_active_non_expert_profiles(db):
-    active_farmer = await _make_user(
-        db, "farmer", "919000002014", "active"
-    )
+    active_farmer = await _make_user(db, "farmer", "919000002014", "active")
 
     db.add(
         ExpertProfile(

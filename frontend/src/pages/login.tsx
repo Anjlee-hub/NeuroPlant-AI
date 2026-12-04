@@ -15,6 +15,7 @@ import { motion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 
+import { LanguageSwitcher } from "@/components/language-switcher";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -95,6 +96,9 @@ export function LoginPage() {
 
   return (
     <section className="relative flex min-h-[calc(100dvh-12rem)] items-center justify-center overflow-hidden bg-background px-4 py-10 sm:px-6 lg:py-14">
+      <div className="absolute right-4 top-4 z-10 sm:right-6">
+        <LanguageSwitcher />
+      </div>
       <div className="pointer-events-none absolute -left-28 top-10 size-72 rounded-full bg-emerald-500/10 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-32 -right-20 size-96 rounded-full bg-lime-500/10 blur-3xl" />
 

@@ -234,7 +234,7 @@ export function HomePage() {
 
 
   return (
-    <main className="overflow-hidden">
+    <div className="overflow-hidden">
       {/* HERO SECTION */}
       <section className="relative isolate min-h-[520px] overflow-hidden bg-[#073b29] text-white">
         <img
@@ -587,6 +587,6 @@ export function HomePage() {
           </div>
         </Reveal>
       </section>
-    </main>
+    </div>
   );
 }

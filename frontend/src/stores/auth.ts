@@ -16,7 +16,6 @@ interface AuthState {
   hydrated: boolean;
   /** Pending MFA challenge handed back by /auth/login. */
   challenge: string | null;
-  hydrated: boolean;
 
   register: (input: RegisterInput) => Promise<void>;
   login: (identifier: string, password: string) => Promise<"mfa" | "ok">;
@@ -37,7 +36,6 @@ export const useAuth = create<AuthState>((set, get) => ({
   loading: false,
   hydrated: false,
   challenge: null,
-  hydrated: false,
 
   register: async (input) => {
     set({ loading: true });

@@ -4,7 +4,8 @@
  */
 
 /** `0.9234` -> `92%` (whole percent, no decimals). */
-export function formatPercent(value: number): string {
+export function formatPercent(value: number | null): string {
+  if (value === null) return "—";
   return `${Math.round(value * 100)}%`;
 }
 

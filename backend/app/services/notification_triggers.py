@@ -27,7 +27,6 @@ from app.models.calendar import CalendarTask, CropSchedule
 from app.models.catalog import Crop
 from app.models.notification import Notification, NotificationType
 from app.models.user import User
-from app.services.calendar import CalendarService
 from app.services.notifications import NotificationService
 from app.services.recovery import RecoveryTrackerService
 from app.services.weather import WeatherProviderError, WeatherService
@@ -70,7 +69,7 @@ async def _notification_exists(
 
 def _payload_matches(existing: dict, new: dict) -> bool:
     """True if all new keys match existing values (extra keys in existing are OK)."""
-return all(existing.get(k) == v for k, v in new.items())
+    return all(existing.get(key) == value for key, value in new.items())
 
 
 # ── Trigger service ──────────────────────────────────────────────────────────
@@ -125,13 +124,14 @@ class NotificationTriggerService:
             logger.warning("notify_weather_risk_provider_failed", user_id=user_id, crop_id=crop_id)
             return None
         except Exception as exc:
-logger.warning(
+            logger.error(
                 "notify_weather_risk_assess_failed",
                 user_id=user_id,
                 crop_id=crop_id,
                 error=str(exc),
             )
             raise
+
         # Find the highest-risk disease above the threshold
         for risk in risk_out.risks:
             if risk.risk_level in notify_levels:
@@ -197,71 +197,58 @@ logger.warning(
         user = await self.db.get(User, user_id)
         if not user:
             logger.warning("notify_task_reminder_user_missing", user_id=user_id)
-            return None
+            return []
 
-        try:
-            calendar = CalendarService(self.db)
-            now = datetime.now(UTC)
-            cutoff = now + timedelta(hours=hours_before)
-
-            # Get the user's schedule
-            schedule = await calendar.db.scalar(
-                select(CropSchedule).where(
-                    CropSchedule.id == schedule_id,
-                    CropSchedule.user_id == user_id,
-                )
+        now = datetime.now(UTC)
+        cutoff = now + timedelta(hours=hours_before)
+        schedule = await self.db.scalar(
+            select(CropSchedule).where(
+                CropSchedule.id == schedule_id,
+                CropSchedule.user_id == user_id,
             )
-            if not schedule:
-                logger.warning(
-                    "notify_task_reminder_schedule_missing",
-                    user_id=user_id,
-                    schedule_id=schedule_id,
-                )
-                return None
-
-            # Find upcoming tasks in the window
-            task_result = await calendar.db.scalars(
-                select(CalendarTask).where(
-                    CalendarTask.schedule_id == schedule_id,
-                    CalendarTask.due_at >= now,
-                    CalendarTask.due_at <= cutoff,
-                    CalendarTask.completed_at.is_(None),
-                )
-            )
-            tasks = list(task_result.all())
-
-            for task in tasks:
-                payload = {
-                    "schedule_id": schedule_id,
-                    "task_id": task.id,
-                    "task_kind": task.kind,
-                    "task_title": task.title,
-                    "due_at": task.due_at.isoformat(),
-                }
-                if await _notification_exists(
-                    self.db, user_id, NotificationType.TASK_REMINDER, payload, since_hours=48
-                ):
-                    continue
-
-                title = f"Upcoming task: {task.title}"
-                message = f"Due {task.due_at.strftime('%Y-%m-%d %H:%M')}"
-
-                await self.notify.create(
-                    user_id,
-                    type=NotificationType.TASK_REMINDER,
-                    title=title,
-                    message=message,
-                    payload=payload,
-                )
-        except Exception as exc:
+        )
+        if not schedule:
             logger.warning(
-                "notify_task_reminder_failed",
+                "notify_task_reminder_schedule_missing",
                 user_id=user_id,
                 schedule_id=schedule_id,
-                error=str(exc),
             )
-            return None
-        return None
+            return []
+
+        is_sqlite = self.db.get_bind().dialect.name == "sqlite"
+        db_now = now.replace(tzinfo=None) if is_sqlite else now
+        db_cutoff = cutoff.replace(tzinfo=None) if is_sqlite else cutoff
+        tasks = await self.db.scalars(
+            select(CalendarTask)
+            .where(
+                CalendarTask.schedule_id == schedule_id,
+                CalendarTask.due_at >= db_now,
+                CalendarTask.due_at <= db_cutoff,
+                CalendarTask.completed_at.is_(None),
+            )
+            .order_by(CalendarTask.due_at, CalendarTask.id)
+        )
+
+        created: list[Notification] = []
+        for task in tasks:
+            due_at = ensure_aware(task.due_at)
+            payload = {
+                "schedule_id": schedule_id,
+                "task_id": task.id,
+                "task_kind": task.kind,
+                "task_title": task.title,
+                "due_at": due_at.isoformat(),
+            }
+            notification = await self.notify.create(
+                user_id,
+                type=NotificationType.TASK_REMINDER,
+                title=f"Upcoming task: {task.title}",
+                message=f"Due {due_at.strftime('%Y-%m-%d %H:%M UTC')}",
+                payload=payload,
+                idempotency_key=f"calendar-task:{task.id}:{due_at.isoformat()}",
+            )
+            created.append(notification)
+        return created
 
     # ── 3. Treatment / recovery reminder ──────────────────────────────────
 
@@ -281,66 +268,23 @@ logger.warning(
             logger.warning("notify_treatment_reminder_user_missing", user_id=user_id)
             return None
 
-        try:
-            from app.models.scan import Scan
+        from app.models.scan import Scan
 
-            scan = await self.db.get(Scan, scan_id)
-            if not scan or scan.user_id != user_id:
-                logger.warning(
-                    "notify_treatment_reminder_scan_missing", user_id=user_id, scan_id=scan_id
-                )
-                return None
-
-            tracker = RecoveryTrackerService(self.db)
-            tracker_out = await tracker.tracker(scan)
-
-            if not tracker_out.timeline:
-                return None  # No treatment history yet
-
-            # Check if it's time for a follow-up based on the last log
-            last_log = tracker_out.timeline[-1]
-            if last_log.progress == "recovered":
-                return None
-
-            # Determine when the next treatment should be
-            from app.services.calendar import TREATMENT_RESUME_DAYS
-
-            offset_days = TREATMENT_RESUME_DAYS.get(last_log.progress or "no-change", 5)
-            next_due = last_log.applied_at + timedelta(days=offset_days)
-
-            now = datetime.now(UTC)
-            if next_due > now + timedelta(hours=24):
-                return None  # Not due yet
-            if next_due < now - timedelta(days=7):
-                return None  # Too late (missed window)
-
-            payload = {
-                "scan_id": scan_id,
-                "disease_name": scan.disease_name,
-                "last_progress": last_log.progress,
-                "last_applied_at": last_log.applied_at.isoformat() if last_log.applied_at else None,
-                "next_due_at": next_due.isoformat(),
-            }
-            if await _notification_exists(
-                self.db, user_id, NotificationType.TREATMENT_REMINDER, payload, since_hours=48
-            ):
-                return None
+        scan = await self.db.get(Scan, scan_id)
+        if not scan or scan.user_id != user_id:
+            logger.warning(
+                "notify_treatment_reminder_scan_missing",
+                user_id=user_id,
+                scan_id=scan_id,
+            )
+            return None
 
         tracker_out = await RecoveryTrackerService(self.db).tracker(scan)
         if not tracker_out.timeline:
             return None
 
-            return await self.notify.create(
-                user_id,
-                type=NotificationType.TREATMENT_REMINDER,
-                title=title,
-                message=message,
-                payload=payload,
-            )
-        except Exception as exc:
-            logger.warning(
-                "notify_treatment_reminder_failed", user_id=user_id, scan_id=scan_id, error=str(exc)
-            )
+        last_log = tracker_out.timeline[-1]
+        if last_log.progress == "recovered" or last_log.applied_at is None:
             return None
 
         from app.services.calendar import TREATMENT_RESUME_DAYS
@@ -524,10 +468,12 @@ logger.warning(
             return None
 
         full_payload = payload or {}
-        if await _notification_exists(
-            self.db, user_id, NotificationType.SYSTEM, full_payload, since_hours=168
-        ):
-            return None
+        stable_data = json.dumps(
+            {"title": title.strip(), "message": message.strip(), "payload": full_payload},
+            sort_keys=True,
+            separators=(",", ":"),
+        )
+        digest = hashlib.sha256(stable_data.encode("utf-8")).hexdigest()
 
         return await self.notify.create(
             user_id,

@@ -21,6 +21,8 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+)
+from sqlalchemy import (
     Enum as SAEnum,
 )
 from sqlalchemy.orm import Mapped, mapped_column
@@ -29,7 +31,7 @@ from app.db.session import Base
 from app.models.base import TimestampMixin
 
 
-class NotificationType(str, PyEnum):  # noqa: UP042 — retain the existing str(Enum) behavior
+class NotificationType(StrEnum):
     """Stable type keys for client grouping/filtering.
 
     These are the M5+ types needed across milestones. They are decoupled from

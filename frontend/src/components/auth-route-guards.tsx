@@ -1,5 +1,7 @@
 
 import { Navigate, Outlet, useLocation } from "react-router-dom";
+
+import { HomePage } from "@/pages/home";
 import { useAuth } from "@/stores/auth";
 
 function AuthLoadingScreen() {
@@ -15,16 +17,14 @@ function AuthLoadingScreen() {
   );
 }
 
-/** Redirects the root URL according to the current authentication state. */
+/** Shows the public landing page or redirects signed-in users to their dashboard. */
 export function EntryRedirect() {
   const hydrated = useAuth((state) => state.hydrated);
   const user = useAuth((state) => state.user);
 
   if (!hydrated) return <AuthLoadingScreen />;
 
-  return (
-    <Navigate to={user ? "/home" : "/login"} replace />
-  );
+  return user ? <Navigate to="/home" replace /> : <HomePage />;
 }
 
 /** Login and registration are only available to logged-out visitors. */

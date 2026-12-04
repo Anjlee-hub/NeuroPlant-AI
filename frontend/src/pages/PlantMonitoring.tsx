@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import { api } from "@/lib/api";
 import type { Scan } from "@/types/scan";
@@ -30,10 +30,34 @@ interface ProgressEntry {
   notes: string;
 }
 
+function loadStoredArray<T>(key: string): T[] {
+  try {
+    const stored = window.localStorage.getItem(key);
+    if (!stored) return [];
+
+    const parsed: unknown = JSON.parse(stored);
+    if (!Array.isArray(parsed)) {
+      throw new TypeError(`Expected ${key} to contain a JSON array.`);
+    }
+
+    return parsed as T[];
+  } catch (error) {
+    console.error(`Unable to load ${key} from local storage.`, error);
+    return [];
+  }
+}
+
 export default function PlantMonitoring() {
-  const [plants, setPlants] = useState<Plant[]>([]);
-  const [progress, setProgress] = useState<ProgressEntry[]>([]);
-  const [selectedPlant, setSelectedPlant] = useState("");
+  const [plants] = useState<Plant[]>(() =>
+    loadStoredArray<Plant>("plants"),
+  );
+  const [progress, setProgress] = useState<ProgressEntry[]>(() =>
+    loadStoredArray<ProgressEntry>("plantProgress"),
+  );
+  const [selectedPlant, setSelectedPlant] = useState(() => {
+    const initialPlant = loadStoredArray<Plant>("plants")[0];
+    return initialPlant ? String(initialPlant.id) : "";
+  });
   const [beforeImage, setBeforeImage] = useState("");
   const [afterImage, setAfterImage] = useState("");
   const [afterFile, setAfterFile] = useState<File | null>(null);
@@ -43,28 +67,6 @@ export default function PlantMonitoring() {
   const [condition, setCondition] = useState("Stable");
   const [notes, setNotes] = useState("");
   const [message, setMessage] = useState("");
-
-  useEffect(() => {
-    try {
-      const savedPlants = JSON.parse(
-        localStorage.getItem("plants") || "[]"
-      ) as Plant[];
-
-      const savedProgress = JSON.parse(
-        localStorage.getItem("plantProgress") || "[]"
-      ) as ProgressEntry[];
-
-      setPlants(savedPlants);
-      setProgress(savedProgress);
-
-      if (savedPlants.length > 0) {
-        setSelectedPlant(String(savedPlants[0].id));
-      }
-    } catch {
-      setPlants([]);
-      setProgress([]);
-    }
-  }, []);
 
   const handleImage = (
     e: ChangeEvent<HTMLInputElement>,
@@ -139,7 +141,7 @@ export default function PlantMonitoring() {
     const updated = [...progress, entry];
 
     setProgress(updated);
-    localStorage.setItem("plantProgress", JSON.stringify(updated));
+    window.localStorage.setItem("plantProgress", JSON.stringify(updated));
 
     setNotes("");
     setMessage("Progress saved successfully!");
@@ -148,7 +150,7 @@ export default function PlantMonitoring() {
   const deleteProgress = (id: number) => {
     const updated = progress.filter((entry) => entry.id !== id);
     setProgress(updated);
-    localStorage.setItem("plantProgress", JSON.stringify(updated));
+    window.localStorage.setItem("plantProgress", JSON.stringify(updated));
   };
 
   const selectedPlantData = plants.find(
@@ -316,7 +318,9 @@ export default function PlantMonitoring() {
                     <p><strong>Disease:</strong> {scanResult.disease_name}</p>
                     <p>
                       <strong>Confidence:</strong>{" "}
-                      {(scanResult.confidence * 100).toFixed(2)}%
+                      {scanResult.confidence === null
+                        ? "—"
+                        : `${(scanResult.confidence * 100).toFixed(2)}%`}
                     </p>
                     <p>
                       <strong>Severity:</strong>{" "}
@@ -433,7 +437,9 @@ export default function PlantMonitoring() {
                         AI Confidence
                       </p>
                       <p className="font-semibold">
-                        {(scanResult.confidence * 100).toFixed(2)}%
+                        {scanResult.confidence === null
+                          ? "—"
+                          : `${(scanResult.confidence * 100).toFixed(2)}%`}
                       </p>
                     </div>
 

@@ -64,8 +64,12 @@ async def upload_post_image(user_id: int, file: UploadFile) -> str:
 
 
 async def create_post(db: AsyncSession, user_id: int, data: PostCreate) -> PostResponse:
+    farmer = await db.get(User, user_id)
+    if farmer is None:
+        raise ValueError("Community author does not exist")
+
     post = CommunityPost(user_id=user_id, **data.model_dump())
-    post.farmer = await db.get(User, user_id)
+    post.farmer = farmer
     db.add(post)
     await db.commit()
     await db.refresh(post)
@@ -174,7 +178,10 @@ async def add_comment(
         user_id=user_id,
         **data.model_dump(),
     )
-    comment.farmer = await db.get(User, user_id)
+    farmer = await db.get(User, user_id)
+    if farmer is None:
+        raise ValueError("Community commenter does not exist")
+    comment.farmer = farmer
 
     db.add(comment)
     await db.commit()

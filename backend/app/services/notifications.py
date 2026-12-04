@@ -215,8 +215,7 @@ class NotificationService:
             except ValueError as exc:
                 allowed_types = [notification_type.value for notification_type in NotificationType]
                 raise NotificationValidationError(
-                    f"Invalid notification type: {type}. "
-                    f"Allowed: {[t.value for t in NotificationType]}"
+                    f"Invalid notification type: {type}. Allowed: {allowed_types}"
                 ) from exc
         else:
             type_enum = type
@@ -288,13 +287,6 @@ class NotificationService:
         on databases that support ``SKIP LOCKED``.
         """
         now = datetime.now(UTC)
-        result = await self.db.execute(
-            select(Notification)
-            .where(Notification.scheduled_at <= now, Notification.sent_at.is_(None))
-            .limit(limit)
-        )
-        scheduled = result.scalars().all()
-
         dispatched = 0
         while dispatched < limit:
             result = await self.db.execute(

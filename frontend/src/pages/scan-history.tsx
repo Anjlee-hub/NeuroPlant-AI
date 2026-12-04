@@ -244,7 +244,6 @@ export function ScanHistoryPage() {
           ? current
           : { ...current, search: searchInput },
       );
-      setPage(1);
     }, 300);
 
     return () => window.clearTimeout(id);
@@ -450,7 +449,10 @@ export function ScanHistoryPage() {
                   placeholder={t("scanHistory.searchPlaceholder")}
                   aria-label={t("scanHistory.searchPlaceholder")}
                   value={searchInput}
-                  onChange={(event) => setSearchInput(event.target.value)}
+                  onChange={(event) => {
+                    setSearchInput(event.target.value);
+                    setPage(1);
+                  }}
                 />
               </div>
 

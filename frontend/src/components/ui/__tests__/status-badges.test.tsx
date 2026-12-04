@@ -43,6 +43,11 @@ describe("status badge components", () => {
     expect(screen.getByText("92%")).toHaveAttribute("title", "Confidence");
   });
 
+  it("shows an unavailable marker when a scan has no confidence score", () => {
+    render(<ConfidenceBadge value={null} />);
+    expect(screen.getByText("—")).toBeInTheDocument();
+  });
+
   it("renders localized severity and sync labels", () => {
     render(<SeverityBadge severity="moderate" />);
     expect(screen.getByText("Moderate")).toBeInTheDocument();

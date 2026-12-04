@@ -20,15 +20,16 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 
+import { LanguageSwitcher } from "@/components/language-switcher";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { errorMessage } from "@/lib/api";
 import { useAuth } from "@/stores/auth";
-import type { UserRole } from "@/types/auth";
+import type { RegistrableUserRole } from "@/types/auth";
 import { cn } from "@/lib/utils";
 
-const ROLES: Array<{ value: UserRole; icon: LucideIcon }> = [
+const ROLES: Array<{ value: RegistrableUserRole; icon: LucideIcon }> = [
   { value: "farmer", icon: Tractor },
   { value: "customer", icon: ShoppingBasket },
   { value: "expert", icon: Stethoscope },
@@ -47,7 +48,7 @@ export function RegisterPage() {
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState<UserRole>("farmer");
+  const [role, setRole] = useState<RegistrableUserRole>("farmer");
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -75,6 +76,9 @@ export function RegisterPage() {
 
   return (
     <section className="relative flex min-h-[calc(100dvh-12rem)] items-center justify-center overflow-hidden bg-background px-4 py-10 sm:px-6 lg:py-14">
+      <div className="absolute right-4 top-4 z-10 sm:right-6">
+        <LanguageSwitcher />
+      </div>
       <div className="pointer-events-none absolute -left-24 top-10 size-72 rounded-full bg-emerald-500/10 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-28 -right-20 size-96 rounded-full bg-lime-500/10 blur-3xl" />
 

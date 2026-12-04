@@ -3,7 +3,14 @@
 from datetime import datetime
 
 from sqlalchemy import (
-    JSON, Boolean, DateTime, ForeignKey, Index, Integer, String, Text,
+    JSON,
+    Boolean,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
     UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column
@@ -67,6 +74,7 @@ class SchemeUsageEvent(Base):
     state_code: Mapped[str | None] = mapped_column(String(8), nullable=True)
     crop_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
 
 class SavedGovernmentScheme(Base, TimestampMixin):
     __tablename__ = "saved_government_schemes"

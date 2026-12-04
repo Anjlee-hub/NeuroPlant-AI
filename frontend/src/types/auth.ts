@@ -8,6 +8,7 @@ export type UserRole =
   | "expert"
   | "seller"
   | "admin";
+export type RegistrableUserRole = Exclude<UserRole, "admin">;
 
 export interface TokenResponse {
   access_token: string;
@@ -39,7 +40,7 @@ export interface MfaCodesResponse {
 
 export interface User {
   id: number;
-  role: RegistrableUserRole;
+  role: UserRole;
   phone: string;
   email: string | null;
   name: string;
@@ -52,7 +53,7 @@ export interface User {
 export interface RegisterInput {
   phone: string;
   name: string;
-  role: UserRole;
+  role: RegistrableUserRole;
   password?: string;
   email?: string;
 }
