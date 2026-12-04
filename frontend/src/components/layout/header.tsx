@@ -67,7 +67,7 @@ const NAV_SECTIONS: NavSection[] = [
       { to: "/detect", labelKey: "nav.detect", icon: ScanLine },
       { to: "/scans", labelKey: "nav.history", icon: History },
       { to: "/offline", labelKey: "nav.offlineQueue", icon: CloudUpload },
-      { to: "/doctor", labelKey: "nav.doctor", icon: Stethoscope },
+      { to: "/crop-doctor", labelKey: "nav.doctor", icon: Stethoscope },
       { to: "/assistant", labelKey: "nav.assistant", icon: MessageCircle },
     ],
   },
